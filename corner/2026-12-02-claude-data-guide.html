@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Claude Data עם Power BI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Heebo:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  /* Layout: tool guide in the tool's own colors — one reading column with a sticky contents list on the right (RTL) */
+  :root {
+    --bg: #faf9f5; --surface: #ffffff; --ink: #1f1e1d; --muted: #5e5d59; --line: #e6e2d8;
+    --clay: #b0532f; --clay-soft: #f6e7df; --code-bg: #f1eee6; --ok: #2f6b3a; --warn: #8a5a00;
+    --serif: "Frank Ruhl Libre", "Times New Roman", serif;
+    --sans: "Heebo", "Segoe UI", Arial, sans-serif;
+    --mono: "JetBrains Mono", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --bg: #1c1b19; --surface: #262522; --ink: #f2efe8; --muted: #b5b1a7; --line: #3a3833;
+    --clay: #e08a66; --clay-soft: #3a2a22; --code-bg: #2e2c28; --ok: #8fc79a; --warn: #e3b55b; color-scheme: dark; } }
+  :root[data-theme="dark"] {
+    --bg: #1c1b19; --surface: #262522; --ink: #f2efe8; --muted: #b5b1a7; --line: #3a3833;
+    --clay: #e08a66; --clay-soft: #3a2a22; --code-bg: #2e2c28; --ok: #8fc79a; --warn: #e3b55b; color-scheme: dark; }
+
+  html, body { overflow-x: clip; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 16.5px; line-height: 1.7; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding-block: 40px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  @media (min-width: 960px) { .wrap { grid-template-columns: 220px minmax(0, 1fr); gap: 56px; } }
+
+  nav.toc { font-size: 14.5px; }
+  @media (min-width: 960px) { nav.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; } }
+  nav.toc p { margin: 0 0 8px; color: var(--muted); font-size: 13.5px; }
+  nav.toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  nav.toc a { display: block; padding: 5px 10px; border-inline-start: 2px solid var(--line); color: var(--ink); text-decoration: none; }
+  nav.toc a:hover { border-inline-start-color: var(--clay); color: var(--clay); }
+  @media (max-width: 959px) { nav.toc ol { display: flex; flex-wrap: wrap; gap: 6px; } nav.toc a { border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; } }
+
+  main { min-width: 0; max-width: 46rem; }
+  header.hero { display: grid; gap: 12px; margin-bottom: 8px; }
+  h1 { font-family: var(--serif); font-weight: 700; font-size: clamp(2rem, 5vw, 2.9rem); line-height: 1.15; margin: 0; text-wrap: balance; overflow-wrap: break-word; }
+  h1 em { font-style: normal; color: var(--clay); }
+  .lede { font-size: 1.15rem; color: var(--muted); margin: 0; max-width: 38rem; }
+  section { padding-block: 28px; border-top: 1px solid var(--line); scroll-margin-top: 16px; }
+  h2 { font-family: var(--serif); font-weight: 500; font-size: 1.65rem; line-height: 1.25; margin: 0 0 12px; text-wrap: balance; }
+  h3 { font-size: 1.08rem; font-weight: 600; margin: 24px 0 6px; }
+  p { margin: 0 0 12px; }
+  a { color: var(--clay); text-underline-offset: 3px; }
+  a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--clay); outline-offset: 2px; border-radius: 4px; }
+  ul.plain { margin: 0 0 12px; padding-inline-start: 1.2rem; }
+  ul.plain li { margin-bottom: 4px; }
+  bdi, .ltr { direction: ltr; unicode-bidi: isolate; }
+  code { font-family: var(--mono); font-size: 0.86em; background: var(--code-bg); padding: 1px 6px; border-radius: 4px; direction: ltr; unicode-bidi: isolate; overflow-wrap: anywhere; }
+
+  .tldr { background: var(--surface); border: 1px solid var(--line); border-inline-start: 4px solid var(--clay); border-radius: 8px; padding: 16px 20px; margin-top: 8px; }
+  .tldr p:last-child { margin: 0; }
+
+  ol.steps { list-style: none; margin: 8px 0 0; padding: 0; counter-reset: s; display: grid; gap: 18px; }
+  ol.steps > li { counter-increment: s; display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); gap: 12px; }
+  ol.steps > li::before { content: counter(s); font-family: var(--serif); font-size: 1.5rem; line-height: 1.2; color: var(--clay); text-align: center; }
+  ol.steps > li > div > p:last-child { margin-bottom: 0; }
+  .who { font-size: 13.5px; color: var(--muted); }
+
+  .cmd { display: flex; align-items: stretch; gap: 0; margin: 8px 0 12px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--code-bg); }
+  .cmd pre { margin: 0; padding: 10px 12px; flex: 1; min-width: 0; overflow-x: auto; font-family: var(--mono); font-size: 13.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cmd pre[dir="ltr"] { text-align: left; }
+  .cmd button { flex: none; border: 0; border-inline-start: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 500 13px var(--sans); padding: 0 14px; cursor: pointer; }
+  .cmd button:hover { color: var(--clay); }
+
+  .tbl { overflow-x: auto; margin: 8px 0 14px; border: 1px solid var(--line); border-radius: 8px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; background: var(--surface); }
+  th, td { text-align: start; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; color: var(--muted); background: var(--bg); }
+  tr:last-child td { border-bottom: 0; }
+
+  .callout { padding: 12px 16px; border-radius: 8px; background: var(--clay-soft); margin: 12px 0; }
+  .callout p:last-child { margin: 0; }
+  .callout strong { font-weight: 600; }
+
+  details { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); margin: 10px 0; }
+  details summary { cursor: pointer; padding: 10px 14px; font-weight: 500; }
+  details > div { padding: 0 14px 12px; }
+
+  .quiz { display: grid; gap: 18px; }
+  .q { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
+  .q p.stem { font-weight: 500; }
+  .q .opts { display: grid; gap: 8px; }
+  .q button.opt { text-align: start; font: inherit; font-size: 15px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; cursor: pointer; }
+  .q button.opt:hover { border-color: var(--clay); }
+  .q button.opt[aria-pressed="true"].right { border-color: var(--ok); }
+  .q button.opt[aria-pressed="true"].wrong { border-color: var(--warn); }
+  .q .fb { margin: 10px 0 0; font-size: 15px; }
+  .q .fb.right { color: var(--ok); } .q .fb.wrong { color: var(--warn); }
+
+  footer { margin-top: 32px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--muted); }
+  footer ul { padding-inline-start: 1.1rem; margin: 6px 0 12px; }
+  @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+</head>
+<body>
+
+<div class="wrap" dir="rtl" lang="he">
+  <nav class="toc" aria-label="תוכן עניינים">
+    <p>במדריך</p>
+    <ol>
+      <li><a href="#what">מה זה Claude&nbsp;Data</a></li>
+      <li><a href="#demo-kit">מה יש בערכת הדמו</a></li>
+      <li><a href="#from-file">מסלול א: מקובץ</a></li>
+      <li><a href="#powerbi">מסלול ב: מודל Power&nbsp;BI חי</a></li>
+      <li><a href="#script">תסריט הדמו</a></li>
+      <li><a href="#trust">אישור שאילתות ושיתוף</a></li>
+      <li><a href="#limits">מגבלות לפני שמתחילים</a></li>
+      <li><a href="#check">בדקו את עצמכם</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <header class="hero">
+      <h1>דשבורד ב-Claude&nbsp;Data, <em>מהמודל הסמנטי</em></h1>
+      <p class="lede">מדריך לדמו: איך בונים דשבורד בשיחה, ואיך מחברים אותו למודל ב-Power&nbsp;BI כך שכל מספר מגיע מהמדדים שכבר הוגדרו.</p>
+      <div class="tldr">
+        <p><strong>בקצרה.</strong> Claude&nbsp;Data הוא המקום ב-claude.ai שבו בונים דשבורדים בשיחה. החיבור ל-Power&nbsp;BI עובר דרך שרת ה-MCP של Microsoft כ-connector מותאם. אז Claude כותב DAX על המודל שלכם, וכל צופה רואה נתונים לפי ההרשאות שלו. לדמו יש מודל מוכן (AcademicDemo) ודשבורד שכבר בנוי ממנו.</p>
+      </div>
+    </header>
+
+    <section id="what">
+      <h2>מה זה Claude&nbsp;Data</h2>
+      <p>עד עכשיו, דשבורד ב-Power&nbsp;BI התחיל בבקשה לצוות BI והסתיים כעבור שבוע. ב-Claude&nbsp;Data מתארים במילים מה רוצים לראות, Claude שולף את הנתונים ובונה עמוד עם גרפים, ואפשר לתקן אותו באותה שיחה.</p>
+      <p>Claude&nbsp;Data הוא השם החדש של Claude Dashboards. הוא יצא לזמינות כללית ב-10.11.2026 בתוכניות Pro, Max, Ultra, Team ו-Enterprise (לא ב-Free). דשבורד הוא Artifact: שומרים אותו בלשונית Artifacts, אפשר לשתף אותו, ויש לו היסטוריית גרסאות.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>רכיב</th><th>מה הוא עושה</th></tr></thead>
+        <tbody>
+          <tr><td>מקורות (Sources)</td><td>לכל מספר רואים מאיפה הגיע: השאילתה, הקובץ או החישוב. משם גם מורידים CSV.</td></tr>
+          <tr><td>שאילתה חיה</td><td>Claude שומר קריאה ל-connector, והיא רצה מחדש כשמישהו פותח את הדשבורד, עם ההרשאות של הצופה.</td></tr>
+          <tr><td>קובץ מצורף</td><td>CSV או JSON שמעלים. כל מי שיכול לפתוח את הדשבורד יכול לקרוא את כל הקובץ.</td></tr>
+          <tr><td>רענון</td><td>קורה כשפותחים את הדשבורד והתוצאה ישנה מהחלון שנבחר. אין רענון מתוזמן, והוא לא מרענן את המודל ב-Power&nbsp;BI.</td></tr>
+          <tr><td>שאילתה מאושרת ושיתוף חי</td><td>בטא, ב-Team ו-Enterprise בלבד. פירוט <a href="#trust">בהמשך</a>.</td></tr>
+        </tbody>
+      </table></div>
+      <p>מתחילים מכל שיחה (למשל "תבנה דשבורד של...") או מ-Artifacts › Data.</p>
+    </section>
+
+    <section id="demo-kit">
+      <h2>מה יש בערכת הדמו</h2>
+      <p>כל הנתונים פיקטיביים: אוניברסיטה דמיונית עם 10 מחלקות, 2,440 סטודנטים, 19,512 רישומים לקורסים ו-9,858 מועמדויות בשנים 2022–2026.</p>
+      <div class="tbl"><table>
+        <thead><tr><th>קובץ / תיקייה</th><th>למה הוא משמש</th></tr></thead>
+        <tbody>
+          <tr><td><code>AcademicDemo.pbip</code></td><td>פרויקט Power&nbsp;BI (PBIP + TMDL). הנתונים שמורים בתוך המודל, כך שאפשר לפרסם ולרענן בשירות בלי Gateway.</td></tr>
+          <tr><td><code>data/Enrollments_flat.csv</code></td><td>טבלה אחת שטוחה (2.9MB) למסלול א.</td></tr>
+          <tr><td><code>data/*.csv</code></td><td>הטבלאות של המודל, כל אחת בנפרד.</td></tr>
+          <tr><td><code>claude-data/*.json</code></td><td>ארבעת קובצי הנתונים של הדשבורד המוכן, כל אחד עם שאילתת ה-DAX שממנה נוצר.</td></tr>
+          <tr><td><code>_build/</code></td><td>הסקריפטים שמייצרים הכול מחדש (עם seed קבוע, כך שהתוצאה זהה בכל הרצה).</td></tr>
+        </tbody>
+      </table></div>
+      <h3>המודל</h3>
+      <p>שש טבלאות: <bdi>Date</bdi> (טבלת תאריכים מסומנת, שנה אקדמית מאוקטובר), <bdi>Departments</bdi>, <bdi>Students</bdi>, <bdi>Courses</bdi>, <bdi>Enrollments</bdi> ו-<bdi>Applications</bdi>. יש בו 18 מדדים בשלוש תיקיות, ולכל מדד ועמודה יש תיאור בעברית. Claude קורא את התיאורים האלה כשהוא בוחר מדד.</p>
+      <ul class="plain">
+        <li>סטודנטים: <code>Student Count</code>, <code>Dropout Rate</code>, <code>Graduates</code>, <code>Avg Psychometric</code></li>
+        <li>הישגים: <code>Weighted Average Grade</code> (משוקלל בנקודות זכות), <code>Pass Rate</code>, <code>Credits Earned</code></li>
+        <li>קבלה: <code>Application Count</code>, <code>Acceptance Rate</code>, <code>Yield Rate</code>, <code>Applications YoY %</code></li>
+      </ul>
+      <p>הדשבורד המוכן נמצא ב-claude.ai, בלשונית Artifacts, בשם "דמו אקדמי – Claude&nbsp;Data". המספרים בו הם תוצאות של שאילתות DAX שהורצו על המודל ב-Power&nbsp;BI Desktop, והושוו לחישוב בלתי תלוי ב-Python.</p>
+    </section>
+
+    <section id="from-file">
+      <h2>מסלול א: דשבורד מקובץ (5 דקות)</h2>
+      <p>מתאים לפתיחת הדמו, כשעוד לא הוגדר חיבור ל-Power&nbsp;BI.</p>
+      <ol class="steps">
+        <li><div><p>פותחים שיחה חדשה ב-claude.ai ומצרפים את <code>data/Enrollments_flat.csv</code>.</p></div></li>
+        <li><div><p>כותבים:</p>
+          <div class="cmd"><pre>תבנה דשבורד ב-Claude Data מהקובץ: שיעור מעבר וממוצע ציונים לפי פקולטה ושנה אקדמית, השוואה בין מסלולי קבלה, ומי המחלקה עם הכי הרבה נכשלים. בעברית, מימין לשמאל.</pre><button type="button" data-copy>העתקה</button></div></div></li>
+        <li><div><p>פותחים את Sources ומראים שכל מספר מסומן ומוביל לשורות שמהן חושב.</p></div></li>
+      </ol>
+      <div class="callout"><p><strong>טעות נפוצה:</strong> להעלות קובץ עם נתונים אישיים אמיתיים. כל מי שהדשבורד משותף איתו יכול לקרוא את כל הקובץ, לא רק את מה שמוצג.</p></div>
+    </section>
+
+    <section id="powerbi">
+      <h2>מסלול ב: חיבור למודל Power&nbsp;BI</h2>
+      <p>כאן הדשבורד לא מחזיק עותק של הנתונים. הוא שולח DAX למודל בכל פתיחה, ולכן המדדים, הקשרים וה-RLS של המודל נשמרים. ההגדרה נעשית פעם אחת לארגון. שלבים 2 ו-3 דורשים אדמין.</p>
+      <div class="callout"><p><strong>בסביבה ארגונית נעולה</strong> אי אפשר להניח ש-connectors מותאמים מותרים. בודקים מול IT ומול בעלי חשבון Claude לפני הדמו, ולא עוקפים.</p></div>
+      <ol class="steps">
+        <li><div>
+          <p><strong>מפרסמים את המודל.</strong> פותחים את <code>AcademicDemo.pbip</code> ב-Power&nbsp;BI Desktop, לוחצים Refresh ואחר כך Publish ל-workspace. מעתיקים את מזהה המודל (GUID) מכתובת הדף שלו בשירות.</p>
+          <p class="who">מי: כל מפתח עם workspace</p>
+        </div></li>
+        <li><div>
+          <p><strong>מפעילים את הגדרת ה-tenant.</strong> ב-Admin portal › Tenant settings מפעילים:</p>
+          <div class="cmd"><pre dir="ltr">Users can use the Power BI Model Context Protocol server endpoint (preview)</pre><button type="button" data-copy>העתקה</button></div>
+          <p class="who">מי: אדמין Power&nbsp;BI / Fabric</p>
+        </div></li>
+        <li><div>
+          <p><strong>רושמים אפליקציה ב-Entra.</strong> ב-<bdi>entra.microsoft.com</bdi> › App registrations › New registration, עם Single tenant. מעתיקים את ה-Application (client) ID.</p>
+          <p>ב-Authentication מוסיפים Redirect URI מסוג Mobile and desktop applications:</p>
+          <div class="cmd"><pre dir="ltr">https://claude.ai/api/mcp/auth_callback</pre><button type="button" data-copy>העתקה</button></div>
+          <p>ב-API permissions › Power&nbsp;BI Service › Delegated מוסיפים <code>Dataset.Read.All</code>, <code>Workspace.Read.All</code> ו-<code>MLModel.Execute.All</code>, ונותנים admin consent אם נדרש.</p>
+          <p class="who">מי: אדמין Entra</p>
+        </div></li>
+        <li><div>
+          <p><strong>מוסיפים connector ב-Claude.</strong> ב-Settings › Connectors › Add custom connector ממלאים:</p>
+          <div class="tbl"><table>
+            <tbody>
+              <tr><th>Name</th><td>Power&nbsp;BI</td></tr>
+              <tr><th>Remote MCP server URL</th><td><code>https://api.fabric.microsoft.com/v1/mcp/powerbi</code></td></tr>
+              <tr><th>OAuth Client ID</th><td>ה-Client ID משלב 3</td></tr>
+            </tbody>
+          </table></div>
+          <p>שומרים, מתחברים עם חשבון הארגון ומאשרים. ב-Team וב-Enterprise, בעלי החשבון צריכים לאפשר connectors מותאמים לארגון.</p>
+          <p class="who">מי: כל משתמש (אחרי שלבים 2–3)</p>
+        </div></li>
+        <li><div>
+          <p><strong>בונים את הדשבורד.</strong> בשיחה חדשה, עם ה-connector פעיל. לשרת אין כלי שמוצא מודל לפי שם, ולכן נותנים את המזהה:</p>
+          <div class="cmd"><pre>תבנה דשבורד ב-Claude Data מהמודל הסמנטי &lt;MODEL-ID&gt;. קודם תקרא את הסכמה ואת תיאורי המדדים. אחר כך: משפך קבלה לפי שנה (Application Count, Accepted, Enrolled), שיעור נשירה לפי מחלקה, וממוצע משוקלל לפי פקולטה ושנה אקדמית. רק מדדים קיימים מהמודל, בלי לחשב בעצמך.</pre><button type="button" data-copy>העתקה</button></div>
+        </div></li>
+        <li><div>
+          <p><strong>מוודאים שזה חי.</strong> ב-Sources כל מקור הוא שאילתה (Query) עם DAX, ולא קובץ, ויש כפתור רענון. אם רואים "File", הדשבורד נבנה מעותק.</p>
+        </div></li>
+      </ol>
+      <details>
+        <summary>חלופה: Fabric&nbsp;IQ MCP (זמין לכלל, עם חיפוש לפי שם)</summary>
+        <div>
+          <p>שרת נוסף של Microsoft, לקריאה בלבד, ששומר על RLS/OLS. יש בו כלים למציאת מודל לפי שם (<code>DiscoverArtifacts</code>), לקריאת סכמה ולהרצת DAX (<code>ExecuteQuery</code>, עד 250 שורות כברירת מחדל). המודל לא צריך קיבולת Fabric או Premium. אין תמיכה ב-Service Principal.</p>
+          <div class="cmd"><pre dir="ltr">https://fabriciq.svc.cloud.microsoft/v1/mcp/fabriciq</pre><button type="button" data-copy>העתקה</button></div>
+          <p>הרשאות לאפליקציה: <code>Item.Read.All</code> ו-<code>Item.Execute.All</code> (Delegated). דף ה-Fabric&nbsp;IQ לא מציין Redirect URI ל-Claude, ולכן צריך לבדוק מול IT.</p>
+        </div>
+      </details>
+      <h3>להפוך את הדשבורד המוכן לחי</h3>
+      <p>בכל קובץ של הדשבורד המוכן שמורה שאילתת ה-DAX שממנה נוצר. אחרי שה-connector עובד, פותחים את הדשבורד וכותבים:</p>
+      <div class="cmd"><pre>תחליף את ארבעת מקורות הקובץ בשאילתות חיות על connector ה-Power BI, מודל &lt;MODEL-ID&gt;, עם אותה שאילתת DAX שרשומה בכל קובץ. תשווה את התוצאות לקובץ לפני שאתה מחליף.</pre><button type="button" data-copy>העתקה</button></div>
+    </section>
+
+    <section id="script">
+      <h2>תסריט הדמו (כ-12 דקות)</h2>
+      <div class="tbl"><table>
+        <thead><tr><th>דקה</th><th>מה מראים</th><th>מה אומרים</th></tr></thead>
+        <tbody>
+          <tr><td>0–2</td><td>Power&nbsp;BI Desktop עם המודל: מדדים, תיאורים וקשרים</td><td>ההגדרות של המספרים כבר נמצאות כאן, ולא נכתוב אותן מחדש.</td></tr>
+          <tr><td>2–5</td><td>מסלול א: CSV ופרומפט אחד</td><td>דשבורד ראשון בלי לפתוח כלי BI.</td></tr>
+          <tr><td>5–9</td><td>מסלול ב: אותו פרומפט על המודל החי, ואז Sources ↔ DAX</td><td>כל מספר מוביל לשאילתה על המדד שהוגדר במודל.</td></tr>
+          <tr><td>9–11</td><td>שינוי בשיחה: "תוסיף פילטר פקולטה" ואז היסטוריית גרסאות</td><td>שינוי בשניות, ואפשר לחזור לגרסה קודמת.</td></tr>
+          <tr><td>11–12</td><td>שיתוף, ומה צופה אחר רואה</td><td>כל צופה רואה לפי ההרשאות שלו במודל.</td></tr>
+        </tbody>
+      </table></div>
+      <p>שאלה לקהל: "למה המספר בדשבורד זהה למספר בדוח ב-Power&nbsp;BI?" התשובה: שניהם קוראים לאותו מדד.</p>
+    </section>
+
+    <section id="trust">
+      <h2>אישור שאילתות ושיתוף</h2>
+      <p><strong>שאילתה מאושרת (Certified query, בטא):</strong> עורך פותח את השאילתה של גרף, עורך אותה, בוחר Certify query, מוסיף הקשר, מריץ Test ומפרסם. אפשר להגדיר פרמטרים עם ערכים מותרים, למשל שנה או פקולטה. גרף שמבוסס על שאילתה מאושרת מקבל תג. אם משנים את השאילתה, התג יורד.</p>
+      <p><strong>שיתוף חי (Live sharing, בטא):</strong> ב-Sources, בתפריט של ה-connector, בוחרים בין Their&nbsp;access (כל צופה עם ההרשאות שלו, ברירת המחדל) לבין Your&nbsp;access (כולם רואים את מה שאתם רואים). שיתוף נמשך 90 יום.</p>
+      <p>הפעלה לארגון: Organization settings › Artifacts › Data. ב-Team ההגדרה פעילה כברירת מחדל. ב-Enterprise היא הופעלה כברירת מחדל מ-20.11.2026, אלא אם בעלי החשבון כבר שמרו הגדרה אחרת.</p>
+      <div class="callout"><p><strong>זהירות עם Your&nbsp;access:</strong> ה-RLS שלכם חל על כל הצופים. מי שמוגבל למחלקה אחת יראה את כל המחלקות שאתם רואים.</p></div>
+    </section>
+
+    <section id="limits">
+      <h2>מגבלות לפני שמתחילים</h2>
+      <ul class="plain">
+        <li>אין source control ואין פריסה דרך pipeline. היסטוריית הגרסאות היא ההיסטוריה היחידה, ודשבורד חשוב עדיף להעביר לדוח Power&nbsp;BI.</li>
+        <li>הרענון מריץ שוב את השאילתות, אבל לא מרענן את המודל. הנתונים עדכניים לפי הרענון האחרון של המודל בשירות.</li>
+        <li>קובץ מצורף מוגבל ל-8MB. Fabric&nbsp;IQ מחזיר 250 שורות כברירת מחדל, ולכן כדאי לצבור בשאילתה.</li>
+        <li>Power&nbsp;BI לא מופיע ברשימת היעדים ב-Export. היצוא היחיד של נתונים הוא CSV מ-Sources.</li>
+        <li>לפי Tabular Editor (נובמבר 2026), ZDR לא חל על Claude&nbsp;Data ואין residency באירופה. כדאי לבדוק מול מדיניות Anthropic העדכנית לפני שימוש בנתונים רגישים.</li>
+      </ul>
+    </section>
+
+    <section id="check">
+      <h2>בדקו את עצמכם</h2>
+      <div class="quiz">
+        <div class="q">
+          <p class="stem">מנהלת פקולטה פותחת דשבורד חי שמישהו מצוות ה-BI בנה, ורואה רק את המחלקות שלה. למה?</p>
+          <div class="opts">
+            <button type="button" class="opt" data-ok="0" data-fb="לא. Claude לא מסנן לפי מי שבנה. הוא מריץ את אותה שאילתה לכולם.">Claude בנה לה גרסה מסוננת</button>
+            <button type="button" class="opt" data-ok="1" data-fb="נכון. שאילתה חיה רצה עם ההרשאות של הצופה, ולכן ה-RLS של המודל חל עליה.">השאילתה רצה בזהות שלה, וה-RLS של המודל חל</button>
+            <button type="button" class="opt" data-ok="0" data-fb="לא. שיתוף ב-Your&nbsp;access היה דווקא מראה לה את כל מה שהבונה רואה.">הבונה שיתף ב-Your&nbsp;access</button>
+          </div>
+          <p class="fb" aria-live="polite" hidden></p>
+        </div>
+        <div class="q">
+          <p class="stem">עדכנתם נתונים במקור, לחצתם רענון בדשבורד, והמספר לא השתנה. מה הצעד הבא?</p>
+          <div class="opts">
+            <button type="button" class="opt" data-ok="1" data-fb="נכון. הרענון ב-Claude&nbsp;Data מריץ שוב את ה-DAX על המודל, אבל המודל עצמו מתעדכן רק ברענון ב-Power&nbsp;BI.">לרענן את המודל הסמנטי בשירות Power&nbsp;BI</button>
+            <button type="button" class="opt" data-ok="0" data-fb="לא צריך. הבעיה היא בנתונים שבמודל, לא בשאילתה. דשבורד חדש יקרא את אותו מודל.">לבנות את הדשבורד מחדש</button>
+            <button type="button" class="opt" data-ok="0" data-fb="אין דבר כזה. אין רענון מתוזמן ב-Claude&nbsp;Data, והרענון קורה כשפותחים את הדשבורד.">לקבוע רענון מתוזמן ב-Claude&nbsp;Data</button>
+          </div>
+          <p class="fb" aria-live="polite" hidden></p>
+        </div>
+        <div class="q">
+          <p class="stem">ב-Sources של דשבורד שאמור להיות חי מופיע "File" ליד המקור. מה זה אומר?</p>
+          <div class="opts">
+            <button type="button" class="opt" data-ok="0" data-fb="לא. קובץ הוא עותק קבוע, ומודל לא חוזר כקובץ.">זה המודל, Power&nbsp;BI פשוט מחזיר קובץ</button>
+            <button type="button" class="opt" data-ok="1" data-fb="נכון. הנתונים הם עותק. מבקשים מ-Claude להחליף את המקור בשאילתה חיה על ה-connector, וזה מה שעושים בדשבורד המוכן בסוף מסלול ב.">הדשבורד נבנה מעותק, וצריך להחליף לשאילתה חיה</button>
+            <button type="button" class="opt" data-ok="0" data-fb="לא. תג אישור שייך לשאילתה, לא לקובץ.">זו שאילתה מאושרת</button>
+          </div>
+          <p class="fb" aria-live="polite" hidden></p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <p>מקורות (נבדקו ב-26.11.2026):</p>
+      <ul>
+        <li><a href="https://support.claude.com/en/articles/17454700-get-started-with-claude-data" target="_blank" rel="noopener">Get started with Claude&nbsp;Data</a> (Anthropic)</li>
+        <li><a href="https://learn.microsoft.com/power-bi/developer/mcp/remote-mcp-server-external-clients" target="_blank" rel="noopener">Register Power&nbsp;BI MCP servers for MCP clients</a> (Microsoft Learn)</li>
+        <li><a href="https://learn.microsoft.com/fabric/iq/connectors/fabric-iq-mcp" target="_blank" rel="noopener">Fabric&nbsp;IQ MCP server</a> (Microsoft Learn)</li>
+        <li><a href="https://tabulareditor.com/blog/what-is-claude-data" target="_blank" rel="noopener">What is Claude&nbsp;Data, and what does it mean for your semantic model?</a> (Tabular Editor)</li>
+      </ul>
+      <p>כל הזכויות שמורות לראובן קזורר</p>
+    </footer>
+  </main>
+</div>
+
+<script>
+  document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', () => {
+    const pre = b.parentElement.querySelector('pre');
+    const done = () => { b.textContent = 'הועתק'; setTimeout(() => { b.textContent = 'העתקה'; }, 1600); };
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(pre.textContent).then(done, () => { const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); });
+    }
+  }));
+  document.querySelectorAll('.q').forEach((q) => {
+    const fb = q.querySelector('.fb');
+    q.querySelectorAll('.opt').forEach((o) => o.addEventListener('click', () => {
+      q.querySelectorAll('.opt').forEach((x) => { x.setAttribute('aria-pressed', 'false'); x.classList.remove('right', 'wrong'); });
+      const ok = o.dataset.ok === '1';
+      o.setAttribute('aria-pressed', 'true'); o.classList.add(ok ? 'right' : 'wrong');
+      fb.textContent = o.dataset.fb; fb.className = 'fb ' + (ok ? 'right' : 'wrong'); fb.hidden = false;
+    }));
+  });
+</script>
+
+</body>
+</html>
