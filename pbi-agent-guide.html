@@ -1,0 +1,391 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<title>התקנת סוכן הדשבורדים ל-Power BI</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Cdefs%3E%3ClinearGradient id=%27g%27 x1=%270%27 y1=%270%27 x2=%271%27 y2=%271%27%3E%3Cstop offset=%270%27 stop-color=%27%234F46E5%27/%3E%3Cstop offset=%271%27 stop-color=%27%237C3AED%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27url(%23g)%27/%3E%3Cpath d=%27M9 22 L9 15 M16 22 L16 10 M23 22 L23 13%27 stroke=%27%23fff%27 stroke-width=%273.2%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Assistant:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  /* Layout: one RTL column, ~72ch measure; editor-dark code blocks as the one constant
+     surface, since the subject is a report that lives as files in an editor. */
+  :root {
+    --bg: #EEF2F6;
+    --surface: #FFFFFF;
+    --ink: #15202C;
+    --ink-soft: #55657A;
+    --rule: #D5DEE7;
+    --accent: #B4780A;
+    --accent-tint: #FBF0DA;
+    --teal: #0C6F66;
+    --teal-tint: #E0F0EE;
+    --code-bg: #1B2430;
+    --code-fg: #D8E3F0;
+    --code-dim: #8FA3BA;
+    --link: #0B6CB8;
+    --display: "Rubik", "Segoe UI", sans-serif;
+    --body: "Assistant", "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+  }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .wrap {
+    direction: rtl;
+    max-width: 50rem;
+    margin-inline: auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 3rem 4.5rem;
+  }
+
+  h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; }
+  h1 { font-size: clamp(2rem, 6vw, 2.9rem); font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
+  h2 { font-size: 1.5rem; font-weight: 700; }
+  h3 { font-size: 1.05rem; font-weight: 500; }
+  p { margin: 0; }
+
+  /* Masthead */
+  .mast { display: flex; flex-direction: column; gap: 1.25rem; }
+  .marks { display: flex; align-items: center; gap: .6rem; }
+  .mark {
+    width: 46px; height: 46px; border-radius: 11px; display: grid; place-items: center;
+    overflow: hidden; flex: none;
+  }
+  .mark img { width: 46px; height: 46px; display: block; }
+  .mark.on-white { background: #fff; }
+  .plus { color: var(--ink-soft); font-size: 1.1rem; font-family: var(--mono); }
+  .lede { font-size: 1.15rem; color: var(--ink-soft); max-width: 42ch; }
+  .facts { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .25rem; }
+  .fact {
+    font-size: .82rem; font-family: var(--display); font-weight: 500;
+    padding: .25rem .7rem; border-radius: 999px;
+    background: var(--teal-tint); color: var(--teal);
+  }
+  .fact.warn { background: var(--accent-tint); color: var(--accent); }
+
+  section { margin-top: 3.25rem; }
+  .sec-head {
+    display: flex; align-items: baseline; gap: .75rem;
+    border-bottom: 1px solid var(--rule); padding-bottom: .55rem; margin-bottom: 1.4rem;
+  }
+  .sec-no {
+    font-family: var(--mono); font-size: .85rem; color: var(--accent);
+    font-weight: 500; flex: none;
+  }
+  .prose > * + * { margin-top: 1rem; }
+
+  /* Steps - a real sequence, so they carry real numbers */
+  ol.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.1rem; }
+  ol.steps > li {
+    display: grid; grid-template-columns: 1.9rem 1fr; gap: .85rem; align-items: start;
+  }
+  ol.steps > li::before {
+    content: counter(step); counter-increment: step;
+    font-family: var(--display); font-weight: 700; font-size: 1.1rem;
+    color: var(--accent); text-align: center; line-height: 1.6;
+  }
+  ol.steps { counter-reset: step; }
+  ol.steps .sub { color: var(--ink-soft); font-size: .95rem; }
+
+  ul.plain { margin: 0; padding: 0; list-style: none; display: grid; gap: .6rem; }
+  /* The marker is positioned, not a grid track: these items mix <b> with loose
+     text, and a grid would drop each text run into the marker's own column. */
+  ul.plain > li { position: relative; padding-right: 1.3rem; }
+  ul.plain > li::before {
+    content: ""; position: absolute; right: .3rem; top: .72rem;
+    width: .35rem; height: .35rem; border-radius: 50%;
+    background: var(--accent);
+  }
+  b, strong { font-weight: 600; }
+  .term { font-family: var(--display); font-weight: 500; }
+
+  code {
+    font-family: var(--mono); font-size: .88em;
+    direction: ltr; unicode-bidi: isolate;
+    background: var(--accent-tint); color: var(--accent);
+    padding: .1em .38em; border-radius: 4px;
+  }
+
+  /* Code blocks keep the editor's own surface in both themes */
+  .code {
+    position: relative; margin-top: 1rem;
+    background: var(--code-bg); border-radius: 10px;
+    overflow: hidden;
+  }
+  .code pre {
+    margin: 0; padding: 1rem 1.1rem; direction: ltr; text-align: left;
+    overflow-x: auto; color: var(--code-fg);
+    font-family: var(--mono); font-size: .85rem; line-height: 1.75;
+  }
+  /* Room for the copy button, which floats over the block's first line. */
+  .code.has-copy pre { padding-top: 2.9rem; }
+  .code .dim { color: var(--code-dim); }
+  .copy {
+    position: absolute; top: .55rem; left: .55rem;
+    font-family: var(--display); font-size: .72rem; font-weight: 500;
+    color: var(--code-fg); background: rgba(255,255,255,.1);
+    border: 1px solid rgba(255,255,255,.18); border-radius: 6px;
+    padding: .22rem .6rem; cursor: pointer;
+  }
+  .copy:hover { background: rgba(255,255,255,.18); }
+  .copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .table-scroll { overflow-x: auto; margin-top: 1rem; }
+  table { border-collapse: collapse; width: 100%; min-width: 30rem; font-size: .95rem; }
+  th, td { text-align: right; padding: .65rem .8rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th {
+    font-family: var(--display); font-weight: 500; font-size: .82rem;
+    color: var(--ink-soft); letter-spacing: .04em;
+    border-bottom: 2px solid var(--rule);
+  }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+
+  .note {
+    background: var(--surface); border: 1px solid var(--rule);
+    border-radius: 10px; padding: 1rem 1.15rem; margin-top: 1.25rem;
+  }
+  .note .label {
+    font-family: var(--display); font-weight: 500; font-size: .78rem;
+    letter-spacing: .05em; color: var(--teal); display: block; margin-bottom: .3rem;
+  }
+  .note.caution .label { color: var(--accent); }
+
+  a { color: var(--link); }
+  footer {
+    margin-top: 4rem; padding-top: 1.25rem; border-top: 1px solid var(--rule);
+    color: var(--ink-soft); font-size: .88rem;
+  }
+  video.demo { display:block; width:100%; margin-top:1rem; border-radius:12px; background:#000; border:1px solid var(--rule); }
+  video.demo.square { max-width:420px; aspect-ratio:1/1; }
+  video.demo.wide { aspect-ratio:16/9; }
+  .prose video.demo + p { margin-top:1.5rem; }
+  .mark.kit svg { display:block; }
+  .nw { white-space:nowrap; }
+  ol.steps > li > div { min-width:0; }
+  .sub code, .note code, li code { overflow-wrap:anywhere; }
+  @media (max-width: 420px) {
+    body { font-size: 16px; }
+    ol.steps > li { grid-template-columns: 1.5rem 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="mast">
+    <div class="marks">
+      <span class="mark kit" aria-hidden="true"><svg viewBox="0 0 46 46" width="46" height="46"><rect width="46" height="46" rx="11" fill="#0C6F66"/><path d="M13 32V22M23 32V14M33 32V18" stroke="#fff" stroke-width="4.2" stroke-linecap="round"/><circle cx="33" cy="11" r="3.2" fill="#F4C46B"/></svg></span>
+    </div>
+    <h1>התקנת סוכן הדשבורדים ל-Power BI</h1>
+    <p class="lede">סוכן AI שבונה דף דשבורד שלם על הוויזואל <bdi class="nw">HTML Content</bdi>: הוא קורא את המודל הפתוח שלכם, כותב את ה-DAX, בודק את עצמו ורק אז כותב לדוח.</p>
+    <div class="facts">
+      <span class="fact">מדריך התקנה</span>
+      <span class="fact">Windows · Power BI Desktop</span>
+      <span class="fact">Claude Code · Cursor · Codex</span>
+      <span class="fact warn">נדרש Node.js 22</span>
+    </div>
+  </header>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">00</span><h2>בקצרה, בסרטון</h2></div>
+    <div class="prose">
+      <p>33 שניות: שלושת סוגי הבנייה של הסוכן. דשבורד רגיל שנבדק ב-Power BI Desktop, דשבורדים עם עיצוב תנועה, ומסופי תפעול שמגיבים לסלייסרים.</p>
+      <video class="demo square" src="media/pbi-agent-demo.mp4" poster="media/pbi-agent-demo.jpg" controls preload="none" playsinline></video>
+      <p>ואיך זה נראה בעבודה, 55 שניות: בקשה אחת לסוכן, קריאת המודל, פריסת העמוד, כתיבת ה-DAX, הבדיקות, והתוצאה ב-Desktop.</p>
+      <video class="demo wide" src="media/pbi-agent-workflow.mp4" poster="media/pbi-agent-workflow.jpg" controls preload="none" playsinline></video>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">01</span><h2>לפני שמתחילים</h2></div>
+    <div class="prose">
+      <ul class="plain">
+        <li><b class="term">Power BI Desktop</b> עם הדוח פתוח, שמור כ-<b class="term">Power BI Project</b> (קובץ <code>.pbip</code>). המודל כבר קיים והטבלאות טעונות. הסוכן לא בונה מודל.</li>
+        <li><b class="term">Python 3</b>. בלי חבילות נוספות. רק אם הלוגו שלכם הוא PNG או JPG צריך גם <code>pip install pillow</code>.</li>
+        <li><b class="term">Node.js 22</b> ומעלה. נדרש להתקנה ולבדיקות האוטומטיות.</li>
+        <li><b class="term">Microsoft Edge</b> ו-<b class="term">PowerShell</b>. כבר קיימים בכל Windows.</li>
+        <li><b class="term">סוכן AI</b> שקורא קבצים בתיקייה: Claude Code, Cursor, Codex או דומה.</li>
+        <li><b class="term">חיבור לאינטרנט</b> בפעם הראשונה שהסוכן כותב לדוח. Desktop מוריד אז את הוויזואל HTML Content (חינמי) מה-AppSource.</li>
+        <li><b class="term">מומלץ, לא חובה:</b> Git. כל גרסה של הדשבורד נשמרת כ-commit ואפשר לחזור אחורה.</li>
+      </ul>
+      <div class="note caution">
+        <span class="label">בלי Node.js?</span>
+        את ההוראות אפשר לקרוא ולהעתיק בלי Node, אבל הבדיקות לפני כתיבה (התאמה למסך, ניגודיות, מצבי סינון) רצות עליו, ובלעדיהן הסוכן לא כותב לדוח. אם אין לכם Node ואין הרשאה להתקין, עצרו כאן וצלמו מסך של <code>node --version</code>.
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">02</span><h2>איזה מסלול שלי</h2></div>
+    <div class="prose">
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>מסלול</th><th>למי</th><th>מה מקבלים</th></tr></thead>
+          <tbody>
+            <tr><td>א׳ · Plugin</td><td>עובדים ב-Claude Code</td><td>הערכה כולה וכל הסקילים, ועדכון בפקודה אחת</td></tr>
+            <tr><td>ב׳ · npx</td><td>כל סוכן אחר (Cursor, Codex…)</td><td>הערכה מועתקת ליד הדוח, עם הגדרות ובדיקת מחשב</td></tr>
+            <tr><td>ג׳ · ZIP</td><td>אין גישה ל-npm</td><td>אותם קבצים, הורדה ידנית מ-GitHub</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:1rem">לא בטוחים? נסו את א׳, אחר כך ב׳. ג׳ תמיד עובד.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">03</span><h2>מסלול א׳ · Claude Code</h2></div>
+    <div class="prose">
+      <ol class="steps">
+        <li>
+          <div>
+            <div>פתחו את Claude Code בתיקייה שבה נמצא קובץ ה-<code>.pbip</code>, והדביקו:</div>
+            <div class="code has-copy">
+              <button class="copy" type="button" data-copy="/plugin install pbi-html-content-agent --marketplace reuvenkazorer27/pbi-html-content-agent">העתק</button>
+              <pre>/plugin install pbi-html-content-agent --marketplace reuvenkazorer27/pbi-html-content-agent</pre>
+            </div>
+            <div class="sub" style="margin-top:.6rem">גרסה ישנה מ-2.1.275? הריצו קודם <code>/plugin marketplace add reuvenkazorer27/pbi-html-content-agent</code> ואחר כך <code>/plugin install pbi-html-content-agent@pbi-html-content-agent</code>.</div>
+          </div>
+        </li>
+        <li><div>סגרו את Claude Code ופתחו אותו מחדש באותה תיקייה.</div></li>
+      </ol>
+      <div class="note">
+        <span class="label">✅ בדיקה</span>
+        הקלידו <code>/plugin</code> ובדקו ש-<b class="term">pbi-html-content-agent</b> מופיע ברשימה כמופעל. הסקיל <code>pbi-html-dashboard</code> נטען לבד ברגע שמבקשים דשבורד.
+      </div>
+      <div class="note caution">
+        <span class="label">שגיאת SSH בהתקנה</span>
+        אם אין לכם מפתח SSH ל-GitHub, הגדירו <code>CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1</code> בסביבה ונסו שוב.
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">04</span><h2>מסלול ב׳ · כל סוכן, בפקודה אחת</h2></div>
+    <div class="prose">
+      <ol class="steps">
+        <li>
+          <div>
+            <div>פתחו טרמינל בתיקייה שבה נמצא קובץ ה-<code>.pbip</code> והריצו:</div>
+            <div class="code has-copy">
+              <button class="copy" type="button" data-copy="npx pbi-html-content-agent init">העתק</button>
+              <pre>npx pbi-html-content-agent init</pre>
+            </div>
+          </div>
+        </li>
+        <li>
+          <div>
+            <div>ענו על שלוש השאלות: איזו טבלה, איזה עמוד בדוח ואיזה סגנון.</div>
+            <div class="sub">התשובות נשמרות ב-<code>pipeline.json</code>, ואפשר לשנות אותן אחר כך.</div>
+          </div>
+        </li>
+        <li><div>אמרו לסוכן לקרוא קודם את <code>AGENTS.md</code>. ההתקנה משאירה לו קובץ שמפנה לשם.</div></li>
+      </ol>
+      <div class="note">
+        <span class="label">✅ בדיקה</span>
+        בסוף ההתקנה מופיעה בדיקת מחשב לארבעה רכיבים: <bdi>Python</bdi>, <bdi>Node</bdi>, <bdi>Edge</bdi> ו-<bdi>Power BI Desktop</bdi>. כל שורה צריכה להיות תקינה. אפשר להריץ אותה שוב בכל זמן:
+        <div class="code has-copy">
+          <button class="copy" type="button" data-copy="npx pbi-html-content-agent doctor">העתק</button>
+          <pre>npx pbi-html-content-agent doctor</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">05</span><h2>מסלול ג׳ · הורדה ידנית</h2></div>
+    <div class="prose">
+      <ol class="steps">
+        <li><div>היכנסו ל-<a href="https://github.com/reuvenkazorer27/pbi-html-content-agent" target="_blank" rel="noopener"><bdi>github.com/reuvenkazorer27/pbi-html-content-agent</bdi></a>.</div></li>
+        <li><div>לחצו <b class="term">Code</b> ← <b class="term">Download ZIP</b> וחלצו את הקובץ ליד הדוח.</div></li>
+        <li><div>פתחו את הסוכן בתיקייה ואמרו לו: ״קרא את <code>AGENTS.md</code> והתקן את הערכה ליד הדוח״.</div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">06</span><h2>הדשבורד הראשון</h2></div>
+    <div class="prose">
+      <ol class="steps">
+        <li><div>ב-Power BI Desktop: <b class="term">File ← Save as ← Power BI project files</b>. השאירו את הדוח פתוח.</div></li>
+        <li>
+          <div>
+            <div>בקשו מהסוכן בשפה חופשית, למשל:</div>
+            <div class="code has-copy">
+              <button class="copy" type="button" data-copy="Build an executive page with a KPI row, a filter panel and a regional breakdown, in our brand blue #0E7490.">העתק</button>
+              <pre>Build an executive page with a KPI row, a filter panel and a regional breakdown, in our brand blue #0E7490.</pre>
+            </div>
+            <div class="sub" style="margin-top:.6rem">אפשר לבקש גם בעברית ובכיוון ימין לשמאל.</div>
+          </div>
+        </li>
+        <li>
+          <div>
+            <div>הסוכן ישאל מה שרק אתם יודעים: איזו טבלה, אילו שאלות העמוד צריך לענות, צבעי מותג, בהיר או כהה, ואיזה סוג בנייה.</div>
+            <div class="sub"><b>רגיל</b>: כרטיסים ותרשימים. <b>עיצוב תנועה</b>: שפה עיצובית מלאה לעמוד. <b>מסוף תפעול</b>: עמוד שמגיב לסלייסרים ולבחירה.</div>
+          </div>
+        </li>
+        <li><div>הסוכן מריץ את ה-DAX על המודל הפתוח, ואת הבדיקות (התאמה למסך, ניגודיות, מצבי סינון). רק כשהכול עובר הוא כותב לדוח.</div></li>
+        <li><div>ב-Desktop: <b class="term">Apply external changes</b>, ואחר כך <b class="term">Home ← Refresh</b>. חוזרים על זה אחרי כל שינוי.</div></li>
+      </ol>
+      <div class="note">
+        <span class="label">✅ איך יודעים שזה עבד</span>
+        העמוד מתמלא בכרטיסים, וכשבוחרים ערך בסלייסר כל הכרטיסים מתעדכנים.
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">07</span><h2>מה לבדוק כשמשהו לא עובד</h2></div>
+    <div class="prose">
+      <ul class="plain">
+        <li><b class="term">״To see this custom visual, add it to this report first״</b> על כל כרטיס. זה קורה בכתיבה הראשונה לדוח שעוד לא היה בו HTML Content. סגרו את Desktop בלי לשמור ופתחו את ה-<code>.pbip</code> שוב, פעם אחת.</li>
+        <li><b class="term">העמוד ריק אחרי הפתיחה.</b> ייתכן שהוויזואל עוד נטען. זה לוקח עד דקה. חכו לפני שמנסים שוב.</li>
+        <li><b class="term">הכרטיסים מציגים את הגרסה הקודמת.</b> אחרי Apply external changes צריך גם <b class="term">Refresh</b>.</li>
+        <li><b class="term">האנימציות לא רצות.</b> ב-Windows כבויות ״אפקטי אנימציה״ (הגדרות ← נגישות ← אפקטים חזותיים), ואז Desktop מבקש פחות תנועה.</li>
+        <li><b class="term">שורה אדומה ב-doctor.</b> חסר רכיב מהרשימה בסעיף 01. התקינו אותו והריצו שוב.</li>
+        <li><b class="term">משהו אחר.</b> עצרו, צלמו מסך של ההודעה ושלחו.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    PBI HTML Content Agent, רישיון MIT. הערכה בנויה על הוויזואל <b>HTML Content</b> מאת Daniel Marsh-Patrick (חינמי, MIT). עיצובי התנועה בהשראת Gus Bavia.
+    Power BI הוא סימן מסחרי של Microsoft. הערכה אינה מסונפת ל-Microsoft.
+    <br>כל הזכויות שמורות לראובן קזורר.
+  </footer>
+
+</div>
+
+<script>
+  document.querySelectorAll(".copy").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var text = btn.getAttribute("data-copy") || "";
+      var done = function () {
+        var was = btn.textContent;
+        btn.textContent = "הועתק";
+        setTimeout(function () { btn.textContent = was; }, 1400);
+      };
+      try {
+        navigator.clipboard.writeText(text).then(done, function () { select(btn); });
+      } catch (e) {
+        select(btn);
+      }
+    });
+  });
+  function select(btn) {
+    var pre = btn.parentNode.querySelector("pre");
+    if (!pre) return;
+    var range = document.createRange();
+    range.selectNodeContents(pre);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    btn.textContent = "בחר והעתק";
+  }
+</script>
+
+<!-- visit counting: GoatCounter, no cookies, no personal data -->
+<script data-goatcounter="https://rkariel.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body></html>
