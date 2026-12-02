@@ -78,26 +78,26 @@ svg.lucide{display:block}
   color:var(--d-dim); margin:24px 8px 8px;
 }
 
-nav.tools{display:flex; flex-direction:column; gap:2px}
-nav.tools button{
+nav.tools{display:flex; flex-direction:column; gap:2px; margin-top:14px}
+nav.tools .rail-label{margin:18px 8px 6px}
+nav.tools a{text-decoration:none}
+nav.tools button, nav.tools a{
   all:unset; box-sizing:border-box; cursor:pointer; display:flex; align-items:center; gap:11px;
-  min-height:42px; padding:9px 11px; border-radius:var(--r-ctl); color:var(--d-body); font-size:14.5px;
+  min-height:38px; padding:6px 11px; border-radius:var(--r-ctl); color:var(--d-body); font-size:14px;
   font-weight:500; transition:background .16s var(--ease), color .16s var(--ease);
 }
-nav.tools button:hover{background:rgba(255,255,255,.07); color:#fff}
-nav.tools button:focus-visible{outline:2px solid #A5ABFF; outline-offset:2px}
+nav.tools :is(button,a):hover{background:rgba(255,255,255,.07); color:#fff}
+nav.tools :is(button,a):focus-visible{outline:2px solid #A5ABFF; outline-offset:2px}
 nav.tools button.on{background:var(--accent); color:var(--accent-on); font-weight:600; box-shadow:0 2px 6px rgba(0,0,0,.35)}
-nav.tools button .ic{
+nav.tools .ic{
   width:26px; height:26px; border-radius:8px; background:rgba(255,255,255,.07);
   display:grid; place-items:center; flex:none; transition:background .16s;
 }
-nav.tools button:hover .ic{background:rgba(255,255,255,.14)}
+nav.tools :is(button,a):hover .ic{background:rgba(255,255,255,.14)}
 nav.tools button.on .ic{background:rgba(255,255,255,.2)}
-nav.tools button .lbl{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+nav.tools .lbl{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 
-.rail-cta{margin-top:auto; padding:18px 8px 0; border-top:1px solid var(--d-line)}
-.rail-cta-secondary{margin-top:12px; padding-top:12px}
-.admin-link{display:inline-flex; align-items:center; gap:6px; align-self:center; margin-top:14px; font-size:12px;
+.admin-link{display:inline-flex; align-items:center; gap:6px; align-self:center; margin-top:auto; padding-top:18px; font-size:12px;
   color:var(--d-dim); text-decoration:none; padding:4px 8px; border-radius:8px}
 .admin-link:hover{color:var(--d-title); background:rgba(255,255,255,.06)}
 .admin-link:focus-visible{outline:2px solid #A5ABFF; outline-offset:2px}
@@ -178,13 +178,6 @@ main{display:flex; flex-direction:column; min-width:0; min-height:0; height:100%
   .hero::after{background:linear-gradient(to bottom, color-mix(in srgb, var(--ink-950) 55%, transparent), var(--ink-950) 92%)}
 }
 
-/* text block and figures share one baseline grid */
-.hero-grid{
-  display:grid; grid-template-columns:minmax(0,1fr) minmax(320px,360px);
-  gap:clamp(28px,4vw,64px); align-items:center;
-}
-@media (max-width:1240px){ .hero-grid{grid-template-columns:1fr; gap:30px} }
-
 .hero h1{
   font-weight:800; font-size:clamp(30px,3.6vw,46px); line-height:1.1;
   margin:0 0 14px; color:var(--d-title); max-width:24ch;
@@ -196,6 +189,7 @@ main{display:flex; flex-direction:column; min-width:0; min-height:0; height:100%
    plain inline-block splitting would break on mixed Hebrew/Latin. */
 .hero h1 .ln{display:block; overflow:hidden; padding-bottom:.08em; margin-bottom:-.08em}
 .hero h1 .ln > span{display:inline-block; unicode-bidi:isolate}
+.nw{white-space:nowrap}
 .hero .lede{color:var(--d-body); font-size:clamp(15px,1.15vw,16.5px); max-width:48ch; margin:0 0 26px; line-height:1.6}
 
 .cta-row{display:flex; flex-wrap:wrap; gap:10px}
@@ -214,22 +208,17 @@ main{display:flex; flex-direction:column; min-width:0; min-height:0; height:100%
 .btn-ghost:focus-visible{outline:2px solid #A5ABFF; outline-offset:3px}
 @media (max-width:520px){ .cta-row{flex-direction:column; align-items:stretch} .btn{justify-content:center} }
 
-/* key numbers: the hero's counterweight, hairline quadrant, no box-in-box */
-.figures{
-  display:grid; grid-template-columns:1fr 1fr;
-  border:1px solid var(--d-line); border-radius:var(--r-card); overflow:hidden;
-  background:rgba(23,21,67,.55);
-  -webkit-backdrop-filter:blur(12px) saturate(1.3); backdrop-filter:blur(12px) saturate(1.3);
-}
-.figures > div{padding:20px 22px; border-inline-start:1px solid var(--d-line); border-block-start:1px solid var(--d-line)}
-.figures > div:nth-child(-n+2){border-block-start:0}
-.figures > div:nth-child(odd){border-inline-start:0}
-.figures b{
-  display:block; font-family:var(--font-display); font-weight:700; letter-spacing:-.04em;
+/* key numbers: one quiet row under the actions, hairline dividers, no glass box.
+   The 3D diorama keeps the open side of the hero to itself. */
+.stats{display:flex; flex-wrap:wrap; margin:30px 0 0; padding-top:22px; border-top:1px solid var(--d-line); max-width:520px}
+.stats > div{display:flex; flex-direction:column-reverse; padding-inline-end:28px; margin-inline-end:28px; border-inline-end:1px solid var(--d-line)}
+.stats > div:last-child{border:0; margin:0; padding:0}
+.stats dd{
+  margin:0; font-family:var(--font-display); font-weight:800; letter-spacing:-.04em;
   font-size:clamp(28px,3vw,38px); line-height:1.05; color:#fff;
 }
-.figures span{font-size:12.5px; color:var(--d-dim)}
-@media (max-width:1240px){ .figures{max-width:520px} .figures > div{padding:16px 18px} }
+.stats dt{font-size:13px; color:var(--d-body); margin-top:4px}
+@media (max-width:520px){ .stats > div{padding-inline-end:18px; margin-inline-end:18px} }
 
 /* --------------------------- section head --------------------------- */
 .sec{padding-block:clamp(38px,4.2vw,58px)}
@@ -241,18 +230,18 @@ main{display:flex; flex-direction:column; min-width:0; min-height:0; height:100%
 .sec-hd p{color:var(--muted); font-size:14px; margin:0}
 @media (max-width:620px){ .sec-hd{display:block} .sec-hd p{margin-top:4px} }
 
-/* ------------------------------ bento ------------------------------ */
-/* 2 uniform columns + one double-height tile. Every cell shares a column
-   width, so the grid reads as one object instead of mixed fractions. */
-.bento{display:grid; grid-template-columns:repeat(4,1fr); grid-auto-flow:row dense; gap:var(--gap)}
-.s2{grid-column:span 2}
-.feature{grid-column:span 2; grid-row:span 2}
-.feature.alt{grid-column:3 / span 2}
-.wide{grid-column:1 / -1}
-@media (max-width:780px){
-  .bento{grid-template-columns:1fr}
-  .s2,.feature,.feature.alt,.wide{grid-column:span 1} .feature{grid-row:auto}
-}
+/* ------------------------------ groups ------------------------------ */
+/* One uniform 3-column grid for every group, so all cards share one width and
+   the page reads as one system. Groups hold 3 · 6 · 3 tools: whole rows, no orphan. */
+.grp{padding-block:clamp(30px,3.4vw,46px) 0}
+.grp:last-of-type{padding-bottom:clamp(38px,4.2vw,58px)}
+/* 3 columns or 1, never 2: a 2-column step would strand the third card of a 3-card group.
+   Keyed to the content width (container), not the viewport, because the rail eats 268px. */
+.grp .wrap{container-type:inline-size}
+.grid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--gap)}
+.grid .wide{grid-column:span 2}
+@container (max-width:600px){ .grid{grid-template-columns:1fr} .grid .wide{grid-column:auto} }
+.sec-hd h2 .cnt{font-size:.62em; font-weight:600; color:var(--muted); margin-inline-start:6px; vertical-align:.12em}
 
 .card{
   position:relative; display:flex; flex-direction:column; overflow:hidden; min-height:190px;
@@ -297,34 +286,6 @@ main{display:flex; flex-direction:column; min-width:0; min-height:0; height:100%
 }
 .tag.outline{color:var(--muted); background:transparent; box-shadow:inset 0 0 0 1px var(--line)}
 
-/* featured tile: real visual variation (pattern + display numeral), not a mock screenshot */
-.card.feature .hdr{
-  position:relative; overflow:hidden; background:var(--ink-950); flex:1;
-  min-height:168px; padding:22px 20px; display:flex; flex-direction:column; justify-content:space-between;
-}
-.card.feature .hdr::before{
-  content:""; position:absolute; inset:0;
-  background:
-    radial-gradient(62% 80% at 88% 0%, rgba(99,102,241,.5), transparent 62%),
-    radial-gradient(54% 70% at 4% 100%, rgba(79,70,229,.45), transparent 64%);
-}
-.card.feature .hdr > *{position:relative; z-index:1}
-.card.feature .hdr .ic{
-  width:42px; height:42px; background:rgba(255,255,255,.14); color:#fff;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.28);
-}
-.card.feature:hover .hdr .ic{background:rgba(255,255,255,.24); color:#fff}
-.card.feature .big{
-  font-family:var(--font-display); font-weight:800; letter-spacing:-.05em;
-  font-size:clamp(42px,4.4vw,60px); line-height:.86; color:#fff;
-}
-.card.feature .big small{
-  display:block; font-family:var(--font-ui); font-weight:500;
-  font-size:12.5px; letter-spacing:0; color:var(--d-body); margin-top:9px; line-height:1.45;
-}
-@media (max-width:780px){ .card.feature .hdr{min-height:140px} }
-
-.card.zip{background:var(--surface-2); border-style:dashed; border-color:var(--accent-line)}
 
 /* scroll reveal: sequence the grid as it enters. IntersectionObserver, no scroll listener. */
 @media (prefers-reduced-motion:no-preference){
@@ -338,24 +299,35 @@ main{display:flex; flex-direction:column; min-width:0; min-height:0; height:100%
   }
   .hero h1 .ln > span{animation:lineRise var(--dur-settle-soft) var(--settle-soft) both}
   .hero h1 .ln:nth-child(2) > span{animation-delay:90ms}
-  .hero .lede,.hero .cta-row,.figures{animation:rise var(--dur-settle) var(--settle) both}
-  .hero .lede{animation-delay:170ms} .hero .cta-row{animation-delay:250ms} .figures{animation-delay:210ms}
+  .hero .lede,.hero .cta-row,.stats{animation:rise var(--dur-settle) var(--settle) both}
+  .hero .lede{animation-delay:170ms} .hero .cta-row{animation-delay:250ms} .stats{animation-delay:320ms}
 }
 @keyframes lineRise{from{transform:translateY(105%) rotate(1.4deg)} to{transform:none}}
 @keyframes rise{from{opacity:0; transform:translateY(14px)} to{opacity:1; transform:none}}
 
 /* ---------------------------- procedures ---------------------------- */
 .proc{background:var(--surface); border-top:1px solid var(--line)}
+/* four procedures as one compact 2x2: title + one-line gist, full wording folded in <details> */
 .proc ol{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:var(--gap); counter-reset:p}
 .proc li{
   counter-increment:p; background:var(--surface-2); border:1px solid var(--line);
-  border-radius:var(--r-card); padding:22px; display:grid;
-  grid-template-columns:34px 1fr; grid-template-rows:auto auto; gap:6px 14px; align-content:start;
+  border-radius:var(--r-card); padding:18px 20px; display:grid;
+  grid-template-columns:34px 1fr; gap:4px 14px; align-content:start;
 }
-.proc li:last-child{grid-column:1 / -1}
-@media (max-width:860px){ .proc ol{grid-template-columns:1fr} .proc li:last-child{grid-column:auto} }
+.proc li > *:not(h3){grid-column:2}
+@media (max-width:860px){ .proc ol{grid-template-columns:1fr} }
+.proc .gist{color:var(--body); font-size:14px; margin:0}
+.proc .crm-link{color:var(--accent); font-weight:600; text-decoration:underline; text-underline-offset:3px}
+.proc .crm-link:focus-visible{outline:2px solid var(--accent); outline-offset:2px; border-radius:3px}
+.proc details{margin-top:4px}
+.proc summary{
+  cursor:pointer; width:max-content; font-family:var(--font-display); font-weight:600; font-size:13px;
+  color:var(--accent); border-radius:6px; list-style-position:inside;
+}
+.proc summary:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.proc details p{margin-top:8px; padding-top:10px; border-top:1px solid var(--line)}
 .proc li::before{
-  content:counter(p,decimal-leading-zero); grid-row:1 / span 2;
+  content:counter(p,decimal-leading-zero); grid-row:1 / span 3;
   font-family:var(--font-display); font-weight:700; font-size:13.5px; color:var(--accent);
   background:var(--accent-soft); width:34px; height:34px; border-radius:var(--r-chip);
   display:grid; place-items:center; font-variant-numeric:tabular-nums;
@@ -417,25 +389,13 @@ iframe{border:0; width:100%; flex:1; min-height:0; background:var(--surface)}
     <div class="side-top">
       <div class="brand">
         <span class="mark"><svg width="18" height="18" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M9 22 L9 15 M16 22 L16 10 M23 22 L23 13" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg></span>
-        <span><b>Ariel AI Hub</b><i>כלי עבודה ל-Power BI</i></span>
+        <span><b>Ariel AI Hub</b><i>כלים ומדריכים ליחידה</i></span>
       </div>
       <button class="drawer-close" id="drawerClose" aria-label="סגור תפריט"><i data-lucide="x" style="width:18px;height:18px"></i></button>
     </div>
 
-    <div class="rail-label">כלים</div>
-    <nav class="tools" id="nav" aria-label="ניווט בין הכלים"></nav>
-
-    <div class="rail-cta">
-      <b>סורק סקירת דוחות</b>
-      <p>חבילת ה-Skill להתקנה מקומית ב-Claude Code.</p>
-      <a class="dl-btn" href="powerbi-report-reviewer-scanner.zip" download><i data-lucide="download" style="width:15px;height:15px"></i> הורדת הסורק (ZIP)</a>
-    </div>
-
-    <div class="rail-cta rail-cta-secondary">
-      <b>מדריך Claude Desktop</b>
-      <p>מדריך חיצוני מקיף ל-Claude Desktop, Claude Code ו-Skills for Fabric מול Power BI.</p>
-      <a class="dl-btn" href="https://rkinstinct.github.io/claude-desktop-guide/" target="_blank" rel="noopener"><i data-lucide="external-link" style="width:15px;height:15px"></i> פתיחת המדריך</a>
-    </div>
+    <!-- grouped by job: built from `groups` below, so the rail and the home grid never drift apart -->
+    <nav class="tools" id="nav" aria-label="ניווט באתר"></nav>
 
     <a class="admin-link" href="admin.html" target="_blank" rel="noopener"><i data-lucide="lock" style="width:12px;height:12px"></i> כניסת מנהל</a>
   </aside>
@@ -452,70 +412,66 @@ iframe{border:0; width:100%; flex:1; min-height:0; background:var(--surface)}
       <section class="hero">
         <canvas class="dio" aria-hidden="true"></canvas>
         <div class="wrap">
-          <div class="hero-grid">
-            <div class="text">
-              <h1><span class="ln"><span>כל הכלים והמדריכים</span></span><span class="ln"><span>של היחידה, <em>במקום אחד</em></span></span></h1>
-              <p class="lede">שנים-עשר כלים ומדריכים ליחידה: אפיון מפגשים, שימור ידע, קטלוג ויזואלים, סקירת דוחות, עריכת דוחות בתוך VS Code, סוכן שבונה דשבורדים, עדכוני AI שבועיים, מדריך GitHub, מדריך Claude Data וצ׳קליסט להצגת הסוכנים.</p>
-              <div class="cta-row">
-                <button class="btn btn-primary" id="ctaCatalog">
-                  <i data-lucide="bar-chart-3" style="width:17px;height:17px"></i> פתיחת קטלוג הוויזואלים
-                </button>
-                <a class="btn btn-ghost" href="powerbi-report-reviewer-scanner.zip" download>
-                  <i data-lucide="download" style="width:17px;height:17px"></i> הורדת הסורק (ZIP)
-                </a>
-              </div>
-            </div>
-
-            <div class="figures">
-              <div><b class="num" id="toolCount">12</b><span>כלים ומדריכים</span></div>
-              <div><b class="num">44</b><span>ויזואלים בקטלוג</span></div>
-              <div><b class="num">4</b><span>מדריכי התקנה</span></div>
-              <div><b class="num">4</b><span>נהלי עבודה</span></div>
-            </div>
+          <h1><span class="ln"><span>כל הכלים והמדריכים</span></span><span class="ln"><span>של היחידה, <em>במקום אחד</em></span></span></h1>
+          <p class="lede">נהלים, טפסים, מדריכי התקנה וחומרי למידה לעבודה עם <bdi class="nw">Power BI</bdi> ו-<bdi>AI</bdi>, מסודרים לפי מה שצריך לעשות.</p>
+          <div class="cta-row">
+            <button class="btn btn-primary" id="ctaProc">
+              <i data-lucide="scroll-text" style="width:17px;height:17px"></i> לנהלי העבודה
+            </button>
           </div>
+          <!-- real counts, all derived from the page itself -->
+          <dl class="stats">
+            <div><dt>כלים ומדריכים</dt><dd class="num" id="toolCount">13</dd></div>
+            <div><dt>מדריכי התקנה</dt><dd class="num" id="installCount">4</dd></div>
+            <div><dt>נהלי עבודה</dt><dd class="num" id="procCount">4</dd></div>
+          </dl>
         </div>
       </section>
 
-      <section class="sec">
-        <div class="wrap">
-          <div class="sec-hd">
-            <h2>הכלים</h2>
-            <p>כל כרטיס נפתח כאן באתר, בלי לעזוב את העמוד.</p>
-          </div>
-          <div class="bento" id="cards"></div>
-        </div>
-      </section>
-
-      <section class="sec proc">
+      <section class="sec proc" id="proc">
         <div class="wrap">
           <div class="sec-hd">
             <h2>נהלי עבודה ביחידה</h2>
-            <p>ארבעה נהלים שחלים על כל דוח ועל כל מפגש מנהלים.</p>
+            <p>חלים על כל דוח ועל כל מפגש מנהלים. פתחו נוהל לנוסח המלא.</p>
           </div>
-          <ol>
+          <ol id="procList">
             <li>
               <h3>מצגת למפגש מנהלים</h3>
+              <p class="gist">מצגת לפי תבנית האפיון, כל תשעת הסעיפים, ומעבר משותף עם ראובן שבוע לפני.</p>
+              <details><summary>הנוהל המלא</summary>
               <p>לפני מפגש מנהלים יש להכין <strong>מצגת</strong> לפי <strong>תבנית אפיון למפגש</strong>. כל תשעת הסעיפים שלה, כולל שימור ידע על התהליכים, הצגת הדשבורדים בפועל ואיך כל תהליך התבצע לפני, איך הוא היום ומה הפתרון פותר, הם חלק חובה. לאחר הכנת המצגת יש לקבוע עם <strong>ראובן</strong> פגישה <strong>בשבוע שלפני</strong> מפגש המנהלים, למעבר משותף ומסודר על המצגת ועל הדשבורדים.</p>
+              </details>
             </li>
             <li>
               <h3>סקירה לפני הצגה להנהלה</h3>
+              <p class="gist">להריץ את סוכן סקירת הדוחות ולשתף את ראובן ופנינית ב-Workspace.</p>
+              <details><summary>הנוהל המלא</summary>
               <p>לפני שהדוח מוצג בפני הנהלה יש להריץ עליו את <strong>סוכן סקירת הדוחות</strong>, ולוודא ששיתפתם את <strong>ראובן</strong> ואת <strong>פנינית</strong> ב-Workspace / App של הדשבורדים שלכם ב-Power BI.</p>
+              </details>
             </li>
             <li>
               <h3>שימור ידע ארגוני</h3>
-              <p>ידע על תהליכי היחידה יש לתעד ולשמר דרך <strong>בונה תיקים - שימור ידע</strong> באתר, כך שהתיעוד נשאר זמין ליחידה ולא תלוי באדם ספציפי.</p>
+              <p class="gist">כל פרויקט וכל משימה מתועדים ב-<a class="crm-link" href="https://syncspace.ariel-crm.workers.dev/#home" target="_blank" rel="noopener">CRM של היחידה</a>, ותהליכים בבונה התיקים כאן באתר.</p>
+              <details><summary>הנוהל המלא</summary>
+              <p>יש לתעד <strong>כל פרויקט וכל משימה</strong> ב-<a class="crm-link" href="https://syncspace.ariel-crm.workers.dev/#home" target="_blank" rel="noopener">CRM של היחידה (אריאל חדשנות)</a>. ידע על תהליכי היחידה יש לתעד ולשמר דרך <strong>בונה תיקים - שימור ידע</strong> באתר, כך שהתיעוד נשאר זמין ליחידה ולא תלוי באדם ספציפי.</p>
+              </details>
             </li>
             <li>
               <h3>תבנית עיצוב אחידה ליחידה</h3>
+              <p class="gist">קובץ theme JSON אחד ליחידה, כולל מיקום הסינון, הניווט, תאריך העדכון והלוגו.</p>
+              <details><summary>הנוהל המלא</summary>
               <p>יש לקבוע מפגש עם מנהלי היחידה ולסכם קובץ <strong>theme JSON</strong> משותף אחד (Report Theme). ברגע שדוח טוען את הקובץ הזה (<code>Format &gt; Themes &gt; Browse for themes</code>), כל הוויזואלים בדוח מתעצבים מחדש אוטומטית לפי הצבעים והסגנון שמוגדרים בו, בלי לגעת בכל ויזואל בנפרד. התבנית צריכה לקבוע גם: היכן מופיעים <strong>כפתורי הסינון</strong> וכפתור <strong>איפוס הסינון</strong>, מיקום <strong>תפריט הניווט</strong> (אם יש), היכן מוצג <strong>תאריך העדכון האחרון</strong>, ה<strong>רקע</strong>, והיכן ממוקם <strong>הלוגו היחידתי</strong>, כך שכל דוח ביחידה ייראה ויתנהג אותו הדבר.</p>
+              </details>
             </li>
           </ol>
         </div>
       </section>
 
+      <div id="groups"></div>
+
       <footer class="foot">
         <div class="wrap">
-          <span>Ariel AI Hub · כלי עבודה ל-Power BI</span>
+          <span>Ariel AI Hub · כלים ומדריכים ליחידה</span>
         </div>
       </footer>
     </div>
@@ -546,93 +502,91 @@ const tools = [
   { id:'power-viz',           ic:'code',           title:'Power Viz ל-VS Code',      desc:'עורכים דוח Power BI ישירות בתוך VS Code ורואים את השינויים מיד בתצוגה חיה, בלי Power BI Desktop. מדריך התקנה מלא וסרטון.', tag:'מדריך התקנה',      src:'power-viz-guide.html', big:'4', bigNote:'מצבי נתונים, כולל עבודה אופליין' },
   { id:'ai-session',          ic:'presentation',   title:'ההקשר הוא העיקר',          desc:'מצגת מפגש Data & AI: אותו מודל, אותה שאלה, וההקשר שהוא מקבל הוא שקובע את התשובה. שלוש דרכים לבנות הקשר: ספרייה, גרף ולולאה.', tag:'מצגת סשן AI',      src:'ההקשר-הוא-העיקר.html' },
   { id:'github-guide',        ic:'git-branch',     title:'גיטהאב מא׳ עד ת׳',         desc:'מדריך מעשי בעברית ל-Git ול-GitHub, מאפס ובלי ידע בתכנות: ריפו, ענפים, Pull Request, עבודת צוות, Actions, Pages ואבטחה. כולל סרטונים ומבחן מסכם.', tag:'מדריך',            src:'github-guide/index.html' },
-  { id:'claude-data',         ic:'layout-dashboard', title:'מדריך Claude Data ל-Power BI', desc:'דשבורדים שנבנים בשיחה עם Claude, כשלכל מספר רואים מאיפה הגיע: מה זה, במה זה שונה מ-Artifact, בנייה מקובץ, חיבור חי למודל Power BI דרך MCP ומגבלות.', tag:'מדריך', src:'corner/2026-12-02-claude-data-guide.html' },
+  { id:'claude-data',         ic:'layout-dashboard', title:'מדריך Claude Data ל-Power BI', nav:'מדריך Claude Data', desc:'דשבורדים שנבנים בשיחה עם Claude, כשלכל מספר רואים מאיפה הגיע: מה זה, במה זה שונה מ-Artifact, בנייה מקובץ, חיבור חי למודל Power BI דרך MCP ומגבלות.', tag:'מדריך', src:'corner/2026-12-02-claude-data-guide.html' },
   { id:'pbi-agent',           ic:'bot',            title:'סוכן דשבורדים ל-Power BI', desc:'מתקינים סוכן AI שבונה דף דשבורד שלם על הוויזואל HTML Content: קורא את המודל, כותב DAX, בודק את עצמו ורק אז כותב לדוח. שלושה מסלולי התקנה וסרטון דמו.', tag:'מדריך התקנה', src:'pbi-agent-guide.html' },
-  { id:'agent-prep',          ic:'list-checks',    title:'הצגת הסוכנים: מה נדרש',  desc:'צ׳קליסט הכנה לצוותים להצגה ב-21.12: שבעה נושאים, מה להציג בכל אחד ואיזו ראיה להביא מהריפו.', tag:'צ׳קליסט',          src:'agent-presentation-prep.html' },
+  { id:'claude-desktop',      ic:'monitor-smartphone', title:'מדריך Claude Desktop', desc:'מדריך מקיף ל-Claude Desktop, ל-Claude Code ול-Skills for Fabric בעבודה מול Power BI: התקנה, הגדרות ודוגמאות עבודה.', tag:'מדריך חיצוני', href:'https://rkinstinct.github.io/claude-desktop-guide/' },
+  { id:'agent-prep',         ic:'list-checks',    title:'הצגת הסוכנים: מה נדרש',  desc:'צ׳קליסט הכנה לצוותים להצגה ב-21.12: שבעה נושאים, מה להציג בכל אחד ואיזו ראיה להביא מהריפו.', tag:'צ׳קליסט',          src:'agent-presentation-prep.html' },
 ];
 const byId = id => tools.find(t => t.id === id);
 { const n = document.getElementById('toolCount'); if (n) n.textContent = tools.length; }
 
-/* Bento: 4-col grid, 2 uniform columns of 2.
-   rows 1-2: catalog feature + 2 cells · rows 3-4: 2 cells + Power Viz feature (alt side) · row 5: 2 cells.
-   Exactly 20 units for 7 tools + 1 download. No empty cell. */
-const layout = [
-  { id:'html-catalog',        cls:'feature' },
-  { id:'meeting-brief',       cls:'s2' },
-  { id:'knowledge-retention', cls:'s2' },
-  { id:'mcp-guide',           cls:'s2' },
-  { id:'power-viz',           cls:'feature alt' },
-  { id:'scanner-guide',       cls:'s2' },
-  { id:'data-ai-corner',      cls:'s2' },
-  { id:'ai-session',          cls:'wide' },
-  { id:'github-guide',        cls:'wide' },
-  { id:'agent-prep',          cls:'wide' },
-  { id:'claude-data',         cls:'wide' },
-  { id:'pbi-agent',           cls:'wide' },
+/* Groups by job. Each tool sits in exactly one group; the rail and the home grid
+   are both built from this list. Every group fills whole rows of the 3-column grid
+   (3 · 6 · 2+1/1+2), so there is no orphan card. A new tool goes into a group here;
+   if that leaves a row short, rebalance the group or mark cards `wide` (span 2). */
+const groups = [
+  { id:'unit',  label:'עבודה ביחידה',   desc:'הטפסים והצ׳קליסטים שהנהלים מחייבים.',
+    ids:['meeting-brief','knowledge-retention','agent-prep'], proc:true },
+  { id:'pbi',   label:'Power BI',        desc:'קטלוג, סוכנים ומדריכי התקנה לעבודה על דוחות.',
+    ids:['html-catalog','power-viz','pbi-agent','scanner-guide','mcp-guide','claude-data'] },
+  { id:'learn', label:'ללמוד ולהתעדכן', desc:'העדכון השבועי, מצגות ומדריכי רקע.',
+    ids:['data-ai-corner','ai-session','github-guide','claude-desktop'],
+    /* 4 cards: two of them span 2 columns, so both rows stay full (2+1 / 1+2) */
+    wide:['data-ai-corner','claude-desktop'] },
 ];
+{ const n = document.getElementById('installCount'); if (n) n.textContent = tools.filter(t => t.tag === 'מדריך התקנה').length; }
+{ const n = document.getElementById('procCount');    if (n) n.textContent = document.querySelectorAll('#procList > li').length; }
 
-const nav   = document.getElementById('nav');
-const cards = document.getElementById('cards');
+const nav     = document.getElementById('nav');
+const groupsEl = document.getElementById('groups');
+const icon = (name, px) => `<i data-lucide="${name}" style="width:${px}px;height:${px}px"></i>`;
 
-/* ---- rail nav ---- */
-tools.forEach(t => {
+/* ---- rail nav: home, then one labelled block per group ---- */
+function railButton(id, ic, label, onClick){
   const b = document.createElement('button');
-  b.id = 'nav-' + t.id;
-  b.innerHTML = `<span class="ic"><i data-lucide="${t.ic}" style="width:14px;height:14px"></i></span><span class="lbl">${t.title}</span>`;
-  b.addEventListener('click', () => openTool(t));
+  if (id) b.id = id;
+  b.innerHTML = `<span class="ic">${icon(ic,14)}</span><span class="lbl">${label}</span>`;
+  b.addEventListener('click', onClick);
   nav.appendChild(b);
+  return b;
+}
+railButton('nav-home', 'home', 'בית', () => { showDash(); scrollDashTo(null); }).classList.add('on');
+groups.forEach(g => {
+  const lab = document.createElement('div');
+  lab.className = 'rail-label';
+  lab.textContent = g.label;
+  nav.appendChild(lab);
+  if (g.proc) railButton('nav-proc', 'scroll-text', 'נהלי עבודה', () => {
+    showDash(); scrollDashTo('proc');
+    document.getElementById('nav-home').classList.remove('on');
+    document.getElementById('nav-proc').classList.add('on');
+  });
+  g.ids.forEach(id => { const t = byId(id); railButton('nav-' + t.id, t.ic, t.nav || t.title, () => openTool(t)); });
 });
 
-/* ---- bento ---- */
-const tagMarkup = t => `<div class="tags"><span class="tag">${t.tag}</span></div>`;
-
-layout.forEach(({ id, cls }) => {
-  const t = byId(id);
-  const card = document.createElement('button');
-  card.type = 'button';
-  card.className = `card reveal ${cls}`;
-  card.setAttribute('aria-label', `${t.title}. ${t.tag}`);
-
-  card.innerHTML = cls.startsWith('feature')
-    ? `<div class="hdr">
-         <div class="ic"><i data-lucide="${t.ic}" style="width:20px;height:20px"></i></div>
-         <div class="big"><span class="num">${t.big}</span><small>${t.bigNote}</small></div>
-       </div>
-       <div class="body">
-         <div class="row"><h3>${t.title}</h3><div class="go"><i data-lucide="arrow-left" style="width:14px;height:14px"></i></div></div>
-         <p>${t.desc}</p>
-         ${tagMarkup(t)}
-       </div>`
-    : `<div class="body">
-         <div class="row">
-           <div class="ic"><i data-lucide="${t.ic}" style="width:18px;height:18px"></i></div>
-           <div class="go"><i data-lucide="arrow-left" style="width:14px;height:14px"></i></div>
-         </div>
-         <h3>${t.title}</h3>
-         <p>${t.desc}</p>
-         ${tagMarkup(t)}
-       </div>`;
-
-  card.addEventListener('click', () => openTool(t));
-  cards.appendChild(card);
-});
-
-/* download-only cell: a file, not a page. rendered as a link, never framed. */
-const zip = document.createElement('a');
-zip.className = 'card zip reveal s2';
-zip.href = 'powerbi-report-reviewer-scanner.zip';
-zip.setAttribute('download', '');
-zip.innerHTML = `
-  <div class="body">
+/* ---- home grid: one section per group ---- */
+const cardMarkup = t => `<div class="body">
     <div class="row">
-      <div class="ic"><i data-lucide="package" style="width:18px;height:18px"></i></div>
-      <div class="go"><i data-lucide="download" style="width:14px;height:14px"></i></div>
+      <div class="ic">${icon(t.ic,18)}</div>
+      <div class="go">${icon(t.href ? 'external-link' : 'arrow-left',14)}</div>
     </div>
-    <h3>סורק סקירת דוחות (ZIP)</h3>
-    <p>חבילת ה-Skill המלאה להתקנה מקומית ב-Claude Code או ב-Cowork.</p>
-    <div class="tags"><span class="tag outline">הורדה בלבד</span></div>
+    <h3>${t.title}</h3>
+    <p>${t.desc}</p>
+    <div class="tags"><span class="tag">${t.tag}</span></div>
   </div>`;
-cards.appendChild(zip);
+
+groups.forEach(g => {
+  const sec = document.createElement('section');
+  sec.className = 'grp';
+  sec.id = 'grp-' + g.id;
+  sec.innerHTML = `<div class="wrap">
+      <div class="sec-hd"><h2>${g.label} <span class="cnt num">${g.ids.length}</span></h2><p>${g.desc}</p></div>
+      <div class="grid"></div>
+    </div>`;
+  const grid = sec.querySelector('.grid');
+  g.ids.forEach(id => {
+    const t = byId(id);
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'card reveal' + ((g.wide || []).includes(id) ? ' wide' : '');
+    card.setAttribute('aria-label', `${t.title}. ${t.tag}` + (t.href ? '. נפתח בטאב חדש' : ''));
+    card.innerHTML = cardMarkup(t);
+    card.addEventListener('click', () => openTool(t));
+    grid.appendChild(card);
+  });
+  groupsEl.appendChild(sec);
+});
+const cards = groupsEl;
 
 /* ---- cursor-tracked border highlight (pointer feedback) ---- */
 cards.addEventListener('pointermove', e => {
@@ -676,11 +630,18 @@ document.addEventListener('click', e => {
   const a = e.target.closest('a');
   if (!a) return;
   if (a.hasAttribute('download')) track('download/scanner-zip', 'הורדת הסורק (ZIP)');
-  else if (a.href.includes('claude-desktop-guide')) track('external/claude-desktop-guide', 'מדריך Claude Desktop (חיצוני)');
+  else if (a.classList.contains('crm-link')) track('external/crm', 'CRM של היחידה (חיצוני)');
 });
 
 /* ---- routing between dashboard and framed tool ---- */
 function openTool(t){
+  // external guide: its own site, never framed. Same event path as before so the admin count continues.
+  if (t.href) {
+    track('external/' + t.id + '-guide', t.title + ' (חיצוני)');
+    window.open(t.href, '_blank', 'noopener');
+    closeDrawer();
+    return;
+  }
   track('open/' + t.id, 'פתיחה מה-Hub: ' + t.title);
   document.getElementById('dash').classList.remove('on');
   document.getElementById('frame-view').classList.add('on');
@@ -699,9 +660,18 @@ function showDash(){
   document.getElementById('dash').classList.add('on');
   document.getElementById('frame').src = '';
   document.querySelectorAll('nav.tools button').forEach(b => b.classList.remove('on'));
+  document.getElementById('nav-home').classList.add('on');
+  closeDrawer();
+}
+/* the dashboard is its own scroller (.view), so scroll it, not the window */
+function scrollDashTo(id){
+  const dash = document.getElementById('dash');
+  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const top = id ? document.getElementById(id).offsetTop : 0;
+  dash.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
 }
 document.querySelector('.back-btn').addEventListener('click', showDash);
-document.getElementById('ctaCatalog').addEventListener('click', () => openTool(byId('html-catalog')));
+document.getElementById('ctaProc').addEventListener('click', () => document.getElementById('nav-proc').click());
 
 /* ---- mobile drawer ---- */
 const sideEl  = document.getElementById('side');
