@@ -505,6 +505,7 @@ const tools = [
   { id:'claude-data',         ic:'layout-dashboard', title:'מדריך Claude Data ל-Power BI', nav:'מדריך Claude Data', desc:'דשבורדים שנבנים בשיחה עם Claude, כשלכל מספר רואים מאיפה הגיע: מה זה, במה זה שונה מ-Artifact, בנייה מקובץ, חיבור חי למודל Power BI דרך MCP ומגבלות.', tag:'מדריך', src:'corner/2026-12-02-claude-data-guide.html' },
   { id:'pbi-agent',           ic:'bot',            title:'סוכן דשבורדים ל-Power BI', desc:'מתקינים סוכן AI שבונה דף דשבורד שלם על הוויזואל HTML Content: קורא את המודל, כותב DAX, בודק את עצמו ורק אז כותב לדוח. שלושה מסלולי התקנה וסרטון דמו.', tag:'מדריך התקנה', src:'pbi-agent-guide.html' },
   { id:'claude-desktop',      ic:'monitor-smartphone', title:'מדריך Claude Desktop', desc:'מדריך מקיף ל-Claude Desktop, ל-Claude Code ול-Skills for Fabric בעבודה מול Power BI: התקנה, הגדרות ודוגמאות עבודה.', tag:'מדריך חיצוני', href:'https://rkinstinct.github.io/claude-desktop-guide/' },
+  { id:'skillspector',      ic:'scan-search',    title:'בדיקת סקילים עם SkillSpector', nav:'SkillSpector', desc:'סורק האבטחה של NVIDIA לסקילים של סוכני AI: התקנה ב-Windows בלי אדמין, סריקה לפני התקנת סקיל, קריאת הציון וההמלצה, וחיבור ל-Claude Code.', tag:'מדריך התקנה', src:'skillspector-guide.html' },
   { id:'agent-prep',         ic:'list-checks',    title:'הצגת הסוכנים: מה נדרש',  desc:'צ׳קליסט הכנה לצוותים להצגה ב-21.12: שבעה נושאים, מה להציג בכל אחד ואיזו ראיה להביא מהריפו.', tag:'צ׳קליסט',          src:'agent-presentation-prep.html' },
 ];
 const byId = id => tools.find(t => t.id === id);
@@ -519,10 +520,10 @@ const groups = [
     ids:['meeting-brief','knowledge-retention','agent-prep'], proc:true },
   { id:'pbi',   label:'Power BI',        desc:'קטלוג, סוכנים ומדריכי התקנה לעבודה על דוחות.',
     ids:['html-catalog','power-viz','pbi-agent','scanner-guide','mcp-guide','claude-data'] },
-  { id:'learn', label:'ללמוד ולהתעדכן', desc:'העדכון השבועי, מצגות ומדריכי רקע.',
-    ids:['data-ai-corner','ai-session','github-guide','claude-desktop'],
-    /* 4 cards: two of them span 2 columns, so both rows stay full (2+1 / 1+2) */
-    wide:['data-ai-corner','claude-desktop'] },
+  { id:'learn', label:'ללמוד ולהתעדכן', desc:'העדכון השבועי, מצגות ומדריכים לעבודה עם כלי AI.',
+    ids:['data-ai-corner','ai-session','github-guide','claude-desktop','skillspector'],
+    /* 5 cards: one spans 2 columns, so both rows stay full (2+1 / 1+1+1) */
+    wide:['data-ai-corner'] },
 ];
 { const n = document.getElementById('installCount'); if (n) n.textContent = tools.filter(t => t.tag === 'מדריך התקנה').length; }
 { const n = document.getElementById('procCount');    if (n) n.textContent = document.querySelectorAll('#procList > li').length; }

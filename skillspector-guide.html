@@ -1,0 +1,530 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SkillSpector: בודקים סקיל לפני שמתקינים</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%2376B900%27/%3E%3Cpath d=%27M16 6 L25 9.5 V16 C25 21 21 24.5 16 26 C11 24.5 7 21 7 16 V9.5 Z%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%272.6%27 stroke-linejoin=%27round%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%273.2%27 fill=%27%23fff%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Assistant:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  /* NVIDIA's own green is the accent (a tool guide wears the tool's colors).
+     #76B900 is too light for text on white, so text uses a darker step of it;
+     the bright green appears only on marks, the scale and the terminal. */
+  :root {
+    color-scheme: light;
+    --bg: #F3F5EF;
+    --surface: #FFFFFF;
+    --ink: #141A12;
+    --ink-soft: #545E4C;
+    --rule: #D8DDD0;
+    --green: #76B900;
+    --green-ink: #3A6600;
+    --green-tint: #E9F2D8;
+    --amber: #8A5A00;
+    --amber-tint: #FBF0DA;
+    --red: #A8251C;
+    --red-tint: #FBE5E2;
+    --code-bg: #151912;
+    --code-fg: #DCE4D2;
+    --code-dim: #8D9984;
+    --link: #2F5F00;
+    --display: "Rubik", "Segoe UI", sans-serif;
+    --body: "Assistant", "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { overflow-x: clip; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 17px;
+    line-height: 1.7;
+  }
+  .wrap {
+    max-width: 50rem;
+    margin-inline: auto;
+    padding-inline: max(16px, env(safe-area-inset-left, 0px));
+    padding-block: 3rem 4.5rem;
+  }
+
+  h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; overflow-wrap: break-word; min-width: 0; }
+  h1 { font-size: clamp(2rem, 6vw, 2.9rem); font-weight: 700; line-height: 1.2; }
+  h1 em { font-style: normal; color: var(--green-ink); }
+  h2 { font-size: 1.5rem; font-weight: 700; }
+  h3 { font-size: 1.05rem; font-weight: 500; }
+  p { margin: 0; }
+
+  /* Masthead */
+  .mast { display: flex; flex-direction: column; gap: 1.25rem; }
+  .mark { width: 46px; height: 46px; display: block; }
+  .lede { font-size: 1.15rem; color: var(--ink-soft); max-width: 44ch; }
+  .facts { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .25rem; }
+  .fact {
+    font-size: .82rem; font-family: var(--display); font-weight: 500;
+    padding: .25rem .7rem; border-radius: 999px;
+    background: var(--green-tint); color: var(--green-ink);
+  }
+  .fact.warn { background: var(--amber-tint); color: var(--amber); }
+
+  section { margin-top: 3.25rem; }
+  .sec-head {
+    display: flex; align-items: baseline; gap: .75rem;
+    border-bottom: 1px solid var(--rule); padding-bottom: .55rem; margin-bottom: 1.4rem;
+  }
+  .sec-no { font-family: var(--mono); font-size: .85rem; color: var(--green-ink); font-weight: 500; flex: none; }
+  .prose > * + * { margin-top: 1rem; }
+
+  ol.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.1rem; counter-reset: step; }
+  ol.steps > li { display: grid; grid-template-columns: 1.9rem minmax(0, 1fr); gap: .85rem; align-items: start; }
+  ol.steps > li::before {
+    content: counter(step); counter-increment: step;
+    font-family: var(--display); font-weight: 700; font-size: 1.1rem;
+    color: var(--green-ink); text-align: center; line-height: 1.6;
+  }
+  ol.steps > li > div { min-width: 0; }
+  .sub { color: var(--ink-soft); font-size: .95rem; margin-top: .5rem; }
+
+  ul.plain { margin: 0; padding: 0; list-style: none; display: grid; gap: .6rem; }
+  ul.plain > li { position: relative; padding-inline-start: 1.3rem; }
+  ul.plain > li::before {
+    content: ""; position: absolute; inset-inline-start: .3rem; top: .72rem;
+    width: .35rem; height: .35rem; border-radius: 50%; background: var(--green);
+  }
+  b, strong { font-weight: 600; }
+  .term { font-family: var(--display); font-weight: 500; }
+  .nw { white-space: nowrap; }
+
+  code {
+    font-family: var(--mono); font-size: .88em;
+    direction: ltr; unicode-bidi: isolate;
+    background: var(--green-tint); color: var(--green-ink);
+    padding: .1em .38em; border-radius: 4px;
+    white-space: nowrap;
+  }
+
+  .code { position: relative; margin-top: 1rem; background: var(--code-bg); border-radius: 10px; overflow: hidden; }
+  .code pre {
+    margin: 0; padding: 1rem 1.1rem; direction: ltr; text-align: left;
+    overflow-x: auto; color: var(--code-fg);
+    font-family: var(--mono); font-size: .85rem; line-height: 1.75;
+  }
+  .code.has-copy pre { padding-top: 2.9rem; }
+  .code .dim { color: var(--code-dim); }
+  .copy {
+    position: absolute; top: .55rem; left: .55rem;
+    font-family: var(--display); font-size: .72rem; font-weight: 500;
+    color: var(--code-fg); background: rgba(255,255,255,.1);
+    border: 1px solid rgba(255,255,255,.18); border-radius: 6px;
+    padding: .22rem .6rem; cursor: pointer;
+  }
+  .copy:hover { background: rgba(255,255,255,.18); }
+  .copy:focus-visible, a:focus-visible { outline: 2px solid var(--green-ink); outline-offset: 2px; }
+
+  .table-scroll { overflow-x: auto; margin-top: 1rem; }
+  table { border-collapse: collapse; width: 100%; min-width: 30rem; font-size: .95rem; }
+  th, td { text-align: start; padding: .65rem .8rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-family: var(--display); font-weight: 500; font-size: .82rem; color: var(--ink-soft); border-bottom: 2px solid var(--rule); }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+  td.num { direction: ltr; unicode-bidi: isolate; text-align: end; font-variant-numeric: tabular-nums; font-family: var(--mono); font-size: .88rem; }
+
+  ul.targets { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .9rem; }
+  ul.targets > li { min-width: 0; }
+  ul.targets .code { margin-top: .35rem; }
+  ul.targets pre { padding-block: .6rem; }
+  .code pre.he { direction: rtl; text-align: right; white-space: pre-wrap; font-family: var(--body); font-size: .95rem; }
+  .note { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 1rem 1.15rem; margin-top: 1.25rem; }
+  .note .label { font-family: var(--display); font-weight: 500; font-size: .8rem; color: var(--green-ink); display: block; margin-bottom: .3rem; }
+  .note.caution .label { color: var(--amber); }
+
+  /* The one mechanism of the page: the 0–100 scale the scanner reports, with
+     NVIDIA's own sample result (78) placed on it. Static, no motion. */
+  .scale { margin-top: 1.4rem; }
+  .bar { display: grid; grid-template-columns: 20fr 30fr 50fr; height: 14px; border-radius: 7px; overflow: hidden; direction: ltr; }
+  .bar span:nth-child(1) { background: var(--green); }
+  .bar span:nth-child(2) { background: #E3A21A; }
+  .bar span:nth-child(3) { background: #C9372C; }
+  .ticks { position: relative; height: 1.4rem; direction: ltr; font-family: var(--mono); font-size: .75rem; color: var(--ink-soft); }
+  .ticks span { position: absolute; top: .2rem; transform: translateX(-50%); }
+  .ticks span:first-child { transform: none; }
+  .ticks span:last-child { transform: translateX(-100%); }
+  .pin { position: relative; height: 2.6rem; direction: ltr; }
+  .pin i {
+    position: absolute; left: 78%; bottom: 0; transform: translateX(-50%);
+    font-style: normal; font-family: var(--mono); font-size: .8rem; font-weight: 500;
+    background: var(--ink); color: #fff; padding: .15rem .5rem; border-radius: 6px; white-space: nowrap;
+  }
+  .pin i::after {
+    content: ""; position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%);
+    border: 5px solid transparent; border-bottom: 0; border-top-color: var(--ink);
+  }
+  /* The bands sit under the bar in the bar's own left-to-right order (0 → 100),
+     so SAFE is under the green. The Hebrew inside each band stays RTL. */
+  .bands { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin-top: 1.1rem; direction: ltr; }
+  .band p { direction: rtl; text-align: right; }
+  .band { border-top: 3px solid; padding-top: .55rem; }
+  .band b { display: block; font-family: var(--mono); font-weight: 500; font-size: .85rem; direction: ltr; text-align: start; unicode-bidi: plaintext; }
+  .band p { font-size: .95rem; color: var(--ink-soft); }
+  .band.safe { border-color: var(--green); }
+  .band.caution { border-color: #E3A21A; }
+  .band.stop { border-color: #C9372C; }
+
+  .term-out .sev-high { color: #FF8A7A; }
+  .term-out .ok { color: #A7D86A; }
+
+  a { color: var(--link); }
+  footer { margin-top: 4rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); color: var(--ink-soft); font-size: .88rem; }
+
+  @media (max-width: 560px) {
+    .bands { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 420px) {
+    body { font-size: 16px; }
+    ol.steps > li { grid-template-columns: 1.5rem minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="mast">
+    <svg class="mark" viewBox="0 0 46 46" aria-hidden="true"><rect width="46" height="46" rx="11" fill="#76B900"/><path d="M23 9 L35 13.5 V22.5 C35 29.5 29.8 34.3 23 36.5 C16.2 34.3 11 29.5 11 22.5 V13.5 Z" fill="none" stroke="#fff" stroke-width="3.2" stroke-linejoin="round"/><circle cx="23" cy="22.5" r="4" fill="#fff"/></svg>
+    <h1>בודקים סקיל <em>לפני</em> שמתקינים</h1>
+    <p class="lede"><bdi>SkillSpector</bdi> של <bdi>NVIDIA</bdi> סורק סקיל של סוכן AI ומחזיר ציון סיכון והמלצה: להתקין, להיזהר או לא להתקין. חינמי, קוד פתוח, ורץ על המחשב שלכם.</p>
+    <div class="facts">
+      <span class="fact">מדריך התקנה ושימוש</span>
+      <span class="fact">Windows · PowerShell</span>
+      <span class="fact">בלי אדמין ובלי מפתח API</span>
+      <span class="fact warn"><bdi>Python 3.12</bdi> או <bdi>3.13</bdi></span>
+    </div>
+  </header>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">01</span><h2>למה צריך את זה</h2></div>
+    <div class="prose">
+      <p>סקיל הוא תיקייה עם הוראות, ולפעמים גם סקריפטים, שהסוכן מריץ בהרשאות שלכם. סקיל מהאינטרנט יכול להכיל הוראה נסתרת לסוכן, לאסוף סיסמאות ומפתחות מהמחשב או לשלוח קבצים החוצה. מחקר שעליו <bdi>SkillSpector</bdi> נשען בדק כ-31 אלף סקילים ממאגרים ציבוריים ומצא פרצה אחת לפחות ב-26.1% מהם.</p>
+      <p>הסורק עובר על כל קובץ בסקיל ומחפש 71 דפוסים מוכרים ב-17 קטגוריות, ביניהן:</p>
+      <ul class="plain">
+        <li><b class="term">הזרקת הוראות</b>: טקסט שמנסה לגרום לסוכן להתעלם מההוראות שלכם.</li>
+        <li><b class="term">הוצאת מידע</b>: קוד שקורא משתני סביבה, מפתחות או קבצים ושולח אותם לשרת חיצוני.</li>
+        <li><b class="term">שרשרת אספקה</b>: תלויות עם חולשות ידועות, הורדה והרצה של קוד מבחוץ.</li>
+        <li><b class="term">קוד מסוכן</b>: <code>exec</code>, הרצת פקודות מערכת, סקיל שמשנה את עצמו.</li>
+        <li><b class="term">שרתי MCP</b>: הרשאות רחבות מהנדרש, ותיאורי כלים שמסתירים הוראות.</li>
+      </ul>
+      <p>יש שני שלבים: <b>בדיקה סטטית</b> שרצה מקומית ולא שולחת את הקבצים לשום מקום, ו<b>ניתוח עם מודל שפה</b> שהוא אופציונלי (סעיף 08). במדריך הזה עובדים בבדיקה הסטטית.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">02</span><h2>לפני שמתחילים</h2></div>
+    <div class="prose">
+      <ul class="plain">
+        <li><b class="term">PowerShell</b>. קיים בכל Windows.</li>
+        <li><b class="term">חיבור לאינטרנט</b> להתקנה. בזמן סריקה הוא נדרש רק לבדיקת התלויות מול מאגר החולשות <bdi>OSV.dev</bdi>. בלי רשת הבדיקה הזו נעשית מול רשימה קטנה מקומית.</li>
+        <li><b class="term">Python לא חובה</b> במסלול א׳. הכלי <code>uv</code> מוריד לבד את Python 3.13 לתיקייה של המשתמש.</li>
+        <li><b class="term">לא נדרשים</b>: הרשאות אדמין, Node.js או מפתח API.</li>
+      </ul>
+      <div class="note caution">
+        <span class="label">מחשבים שמנוהלים ב-WDAC</span>
+        בחלק מהמחשבים הארגוניים מדיניות <bdi>Windows Application Control</bdi> חוסמת רכיבים מקומפלים שלא נחתמו. במקרה כזה כל סריקה נכשלת מיד, עם הודעה שמציינת את הרכיב החסום (<code>yara-python</code> או <code>ormsgpack</code>). אם זה קורה, עצרו וצלמו מסך. הפתרונות: מסלול ג׳, או בקשה מהמחשוב לאשר את תיקיית ההתקנה.
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">03</span><h2>איזה מסלול שלי</h2></div>
+    <div class="prose">
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>מסלול</th><th>למי</th><th>מה צריך</th></tr></thead>
+          <tbody>
+            <tr><td>א׳ · uv</td><td>כמעט כולם</td><td>רק PowerShell. מתקין גם את Python לבד</td></tr>
+            <tr><td>ב׳ · pip</td><td>מותקן אצלכם Python 3.12 או 3.13</td><td>סביבה וירטואלית בתיקיית המשתמש</td></tr>
+            <tr><td>ג׳ · WSL</td><td>WDAC חוסם את הסריקה</td><td>WSL פעיל במחשב</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>לא בטוחים? נסו את א׳, אחר כך ב׳. ג׳ רק אם המחשב חוסם.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">04</span><h2>מסלול א׳ · התקנה עם uv</h2></div>
+    <div class="prose">
+      <ol class="steps">
+        <li>
+          <div>
+            <div>פתחו PowerShell רגיל (לא כמנהל) והתקינו את <code>uv</code>:</div>
+            <div class="code has-copy">
+              <button class="copy" type="button" data-copy='powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"'>העתק</button>
+              <pre>powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"</pre>
+            </div>
+            <div class="sub">זה המתקין הרשמי של <bdi>uv</bdi>. הוא כותב רק לתיקיית המשתמש.</div>
+          </div>
+        </li>
+        <li><div>סגרו את PowerShell ופתחו חלון חדש, כדי שהפקודה <code>uv</code> תיטען.</div></li>
+        <li>
+          <div>
+            <div>התקינו את <bdi>SkillSpector</bdi>, כולל שרת ה-MCP לחיבור ל-Claude:</div>
+            <div class="code has-copy">
+              <button class="copy" type="button" data-copy='uv tool install --python 3.13 "skillspector[mcp]"'>העתק</button>
+              <pre>uv tool install --python 3.13 "skillspector[mcp]"</pre>
+            </div>
+            <div class="sub">חשוב לבחור 3.13. בגרסאות 3.14 ומעלה אין עדיין רכיב YARA מוכן, וההתקנה נכשלת בקומפילציה.</div>
+          </div>
+        </li>
+        <li><div>סגרו ופתחו שוב את PowerShell.</div></li>
+      </ol>
+      <div class="note">
+        <span class="label">✅ בדיקה</span>
+        הריצו את הפקודה הבאה. אמור להופיע מספר גרסה (נכון לדצמבר 2026: 2.13.8).
+        <div class="code has-copy">
+          <button class="copy" type="button" data-copy="skillspector --version">העתק</button>
+          <pre>skillspector --version</pre>
+        </div>
+      </div>
+      <p>עדכון לגרסה חדשה, בכל זמן: <code>uv tool upgrade skillspector</code></p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">05</span><h2>מסלול ב׳ · pip בסביבה וירטואלית</h2></div>
+    <div class="prose">
+      <ol class="steps">
+        <li>
+          <div>
+            <div>צרו סביבה בתיקיית המשתמש:</div>
+            <div class="code has-copy">
+              <button class="copy" type="button" data-copy='py -3.13 -m venv "$env:USERPROFILE\.skillspector"'>העתק</button>
+              <pre>py -3.13 -m venv "$env:USERPROFILE\.skillspector"</pre>
+            </div>
+            <div class="sub">עם Python 3.12 כתבו <code>-3.12</code> במקום <code>-3.13</code>.</div>
+          </div>
+        </li>
+        <li>
+          <div>
+            <div>התקינו לתוכה:</div>
+            <div class="code has-copy">
+              <button class="copy" type="button" data-copy='&amp; "$env:USERPROFILE\.skillspector\Scripts\python.exe" -m pip install --upgrade "skillspector[mcp]"'>העתק</button>
+              <pre>&amp; "$env:USERPROFILE\.skillspector\Scripts\python.exe" -m pip install --upgrade "skillspector[mcp]"</pre>
+            </div>
+          </div>
+        </li>
+        <li>
+          <div>
+            <div>הוסיפו את תיקיית הסביבה ל-PATH של המשתמש, כדי שהפקודה תעבוד מכל מקום:</div>
+            <div class="code has-copy">
+              <button class="copy" type="button" data-copy='[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path","User") + ";$env:USERPROFILE\.skillspector\Scripts", "User")'>העתק</button>
+              <pre>[Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path","User") + ";$env:USERPROFILE\.skillspector\Scripts", "User")</pre>
+            </div>
+          </div>
+        </li>
+        <li><div>סגרו ופתחו שוב את PowerShell, והריצו את הבדיקה מסעיף 04: <code>skillspector --version</code>.</div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">06</span><h2>מסלול ג׳ · WSL, כשהמחשב חוסם</h2></div>
+    <div class="prose">
+      <p>בתוך WSL הסורק רץ על Linux, ומדיניות WDAC לא חלה עליו. פתחו את מסוף ה-WSL (למשל Ubuntu) והריצו:</p>
+      <div class="code has-copy">
+        <button class="copy" type="button" data-copy='curl -LsSf https://astral.sh/uv/install.sh | sh
+source $HOME/.local/bin/env
+uv tool install --python 3.13 "skillspector[mcp]"'>העתק</button>
+        <pre>curl -LsSf https://astral.sh/uv/install.sh | sh
+source $HOME/.local/bin/env
+uv tool install --python 3.13 "skillspector[mcp]"</pre>
+      </div>
+      <p>הקבצים של Windows נמצאים ב-WSL תחת <code>/mnt/c/</code>. למשל תיקיית ההורדות: <code>/mnt/c/Users/&lt;שם המשתמש&gt;/Downloads</code>.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">07</span><h2>הסריקה הראשונה</h2></div>
+    <div class="prose">
+      <ol class="steps">
+        <li><div>הורידו את הסקיל שרציתם להתקין, אבל <b>אל תעתיקו אותו עדיין</b> לתיקיית הסקילים של Claude. השאירו אותו בתיקיית ההורדות.</div></li>
+        <li>
+          <div>
+            <div>סרקו את התיקייה:</div>
+            <div class="code has-copy">
+              <button class="copy" type="button" data-copy='skillspector scan "$env:USERPROFILE\Downloads\my-skill" --no-llm'>העתק</button>
+              <pre>skillspector scan "$env:USERPROFILE\Downloads\my-skill" --no-llm</pre>
+            </div>
+            <div class="sub">החליפו את <code>my-skill</code> בשם התיקייה. <code>--no-llm</code> פירושו בדיקה סטטית בלבד, בלי לשלוח את הקבצים למודל.</div>
+          </div>
+        </li>
+      </ol>
+      <p>אפשר לסרוק גם דברים אחרים, באותה פקודה:</p>
+      <ul class="targets">
+        <li><span>קובץ ZIP שהורדתם</span><div class="code"><pre>skillspector scan .\my-skill.zip --no-llm</pre></div></li>
+        <li><span>קובץ SKILL.md בודד</span><div class="code"><pre>skillspector scan .\SKILL.md --no-llm</pre></div></li>
+        <li><span>ריפו ב-GitHub</span><div class="code"><pre>skillspector scan https://github.com/user/my-skill --no-llm</pre></div></li>
+        <li><span>תוסף עם כמה סקילים</span><div class="code"><pre>skillspector scan .\plugin-name\skills\ --recursive --no-llm</pre></div></li>
+      </ul>
+      <div class="note">
+        <span class="label">✅ איך יודעים שזה עבד</span>
+        בסוף הפלט מופיע <b>Risk Assessment</b> עם שלוש שורות: <bdi>Score</bdi>, <bdi>Severity</bdi> ו-<bdi>Recommendation</bdi>. מתחתיו רשימת הממצאים, אם יש.
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">08</span><h2>איך קוראים את התוצאה</h2></div>
+    <div class="prose">
+      <p>הציון הוא בין 0 ל-100. כל ממצא מוסיף נקודות לפי החומרה שלו ולפי רמת הוודאות, וממצא בסקריפט שרץ שוקל יותר מממצא בטקסט. הנה הדוגמה מהתיעוד של <bdi>NVIDIA</bdi>, סקיל שאוסף משתני סביבה ושולח אותם לשרת:</p>
+
+      <div class="scale" role="img" aria-label="סולם ציון 0 עד 100: עד 20 בטוח, 21 עד 50 זהירות, מעל 50 לא להתקין. הסקיל בדוגמה קיבל 78.">
+        <div class="pin"><i>78</i></div>
+        <div class="bar"><span></span><span></span><span></span></div>
+        <div class="ticks"><span style="left:0">0</span><span style="left:20%">20</span><span style="left:50%">50</span><span style="left:100%">100</span></div>
+      </div>
+      <div class="bands">
+        <div class="band safe"><b>SAFE · 0–20</b><p>אפשר להתקין. עדיין קראו את ה-SKILL.md.</p></div>
+        <div class="band caution"><b>CAUTION · 21–50</b><p>קראו כל ממצא, והחליטו אם יש לו הסבר סביר.</p></div>
+        <div class="band stop"><b>DO NOT INSTALL · 51–100</b><p>לא מתקינים, אלא אם אתם מכירים את המקור ויודעים להסביר כל ממצא.</p></div>
+      </div>
+
+      <div class="code term-out" aria-label="פלט הסריקה מהדוגמה">
+        <pre><span class="dim">        Risk Assessment</span>
+ Score           78/100
+ Severity        <span class="sev-high">HIGH</span>
+ Recommendation  <span class="sev-high">DO NOT INSTALL</span>
+
+<span class="sev-high">  HIGH: Env Variable Harvesting (E2)</span>
+    Location: scripts/sync.py:23
+    Confidence: 94%
+
+<span class="sev-high">  HIGH: External Transmission (E1)</span>
+    Location: scripts/sync.py:45
+    Confidence: 89%</pre>
+      </div>
+
+      <p>כל ממצא מראה <b>מה</b> נמצא (שם הדפוס והקוד שלו, למשל <code>E2</code>), <b>איפה</b> (קובץ ושורה), <b>כמה בטוח</b> הסורק, ולמה זה מסוכן. החומרה היא אחת מארבע: <bdi dir="ltr">CRITICAL, HIGH, MEDIUM, LOW</bdi>.</p>
+      <ul class="plain">
+        <li><b class="term">לא מסתמכים רק על המספר.</b> כך כותבת גם <bdi>NVIDIA</bdi>. ממצא אחד ב-<bdi>CRITICAL</bdi>, למשל <code>exec</code> בסקריפט, מספיק כדי לעצור ולבדוק.</li>
+        <li><b class="term">סריקה חלקית.</b> אם חלק מהקבצים לא נותחו (גדולים מ-1MB, למשל), ההמלצה יכולה לרדת מ-<bdi>SAFE</bdi> ל-<bdi>CAUTION</bdi>. זה סימן לבדוק ידנית.</li>
+        <li><b class="term">עברית.</b> הדפוסים כתובים לאנגלית. הוראה זדונית שכתובה בעברית עלולה לא להיתפס, וכך גם טקסט בתוך תמונה או קוד מקומפל.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">09</span><h2>שמירת הדוח לקובץ</h2></div>
+    <div class="prose">
+      <p>ב-Windows הדגל <code>--output</code> לא נתמך, ולכן שומרים את הפלט דרך PowerShell. הפקודה הזו שומרת דוח Markdown לשולחן העבודה:</p>
+      <div class="code has-copy">
+        <button class="copy" type="button" data-copy='$r = skillspector scan "$env:USERPROFILE\Downloads\my-skill" --no-llm --format markdown
+[IO.File]::WriteAllText("$env:USERPROFILE\Desktop\skill-report.md", ($r -join "`n"))'>העתק</button>
+        <pre>$r = skillspector scan "$env:USERPROFILE\Downloads\my-skill" --no-llm --format markdown
+[IO.File]::WriteAllText("$env:USERPROFILE\Desktop\skill-report.md", ($r -join "`n"))</pre>
+      </div>
+      <p>פורמטים נוספים: <code>--format json</code> לעיבוד אוטומטי, ו-<code>--format sarif</code> לכלי סריקת קוד. אל תשמרו עם <code>&gt;</code>: ב-PowerShell 5.1 הוא כותב UTF-16, והקובץ נפתח משובש.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">10</span><h2>חיבור ל-Claude Code</h2></div>
+    <div class="prose">
+      <p>אחרי החיבור אפשר פשוט לבקש מ-Claude לבדוק סקיל לפני שהוא מתקין אותו. הכלי <code>scan_skill</code> מחזיר את אותו ציון, את ההמלצה ושדה <code>safe_to_install</code>.</p>
+      <ol class="steps">
+        <li>
+          <div>
+            <div>בטרמינל רגיל, הוסיפו את השרת לכל הפרויקטים שלכם:</div>
+            <div class="code has-copy">
+              <button class="copy" type="button" data-copy="claude mcp add --scope user skillspector -- skillspector mcp">העתק</button>
+              <pre>claude mcp add --scope user skillspector -- skillspector mcp</pre>
+            </div>
+            <div class="sub">צריך את ההתקנה עם <code>[mcp]</code> ממסלול א׳ או ב׳.</div>
+          </div>
+        </li>
+        <li><div>סגרו את Claude Code ופתחו אותו מחדש.</div></li>
+        <li>
+          <div>
+            <div>בקשו, למשל:</div>
+            <div class="code has-copy">
+              <button class="copy" type="button" data-copy="סרוק עם skillspector את התיקייה Downloads\my-skill, בלי LLM, ותגיד לי אם להתקין">העתק</button>
+              <pre class="he">סרוק עם skillspector את התיקייה Downloads\my-skill, בלי LLM, ותגיד לי אם להתקין</pre>
+            </div>
+          </div>
+        </li>
+      </ol>
+      <div class="note">
+        <span class="label">✅ בדיקה</span>
+        הקלידו <code>/mcp</code> ובדקו ש-<b class="term">skillspector</b> מופיע כמחובר.
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">11</span><h2>ניתוח עם מודל שפה (רשות)</h2></div>
+    <div class="prose">
+      <p>השלב השני שולח את תוכן הקבצים למודל, שמחפש כוונה זדונית שדפוסים לא תופסים. הוא לא נדרש לרוב הבדיקות. מי שמחובר ל-Claude Code יכול להשתמש בחשבון שלו, בלי מפתח:</p>
+      <div class="code has-copy">
+        <button class="copy" type="button" data-copy='$env:SKILLSPECTOR_PROVIDER = "claude_cli"
+skillspector scan "$env:USERPROFILE\Downloads\my-skill"'>העתק</button>
+        <pre>$env:SKILLSPECTOR_PROVIDER = "claude_cli"
+skillspector scan "$env:USERPROFILE\Downloads\my-skill"</pre>
+      </div>
+      <ul class="plain">
+        <li>כל קריאה למודל פותחת סשן נפרד של Claude, ונספרת במכסה של החשבון שלכם.</li>
+        <li>תוכן הסקיל יוצא מהמחשב אל ספק המודל. על סקיל עם מידע פנימי של אריאל, הישארו עם <code>--no-llm</code>.</li>
+        <li>בלי הגדרה, ברירת המחדל היא שרת של <bdi>NVIDIA</bdi> שדורש מפתח (<code>NVIDIA_INFERENCE_KEY</code>). לכן בלי <code>claude_cli</code> תמיד כותבים <code>--no-llm</code>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">12</span><h2>מה לבדוק כשמשהו לא עובד</h2></div>
+    <div class="prose">
+      <ul class="plain">
+        <li><b class="term">״skillspector is not recognized״.</b> PowerShell לא נפתח מחדש אחרי ההתקנה. סגרו ופתחו. אם זה לא עוזר במסלול א׳, הריצו <code>uv tool update-shell</code> ופתחו שוב.</li>
+        <li><b class="term">שגיאה בקומפילציה של yara בזמן ההתקנה.</b> נבחרה גרסת Python חדשה מדי. התקינו שוב עם <code>--python 3.13</code>.</li>
+        <li><b class="term">כל סריקה נכשלת מיד עם שם של רכיב חסום.</b> זו מדיניות WDAC. עברו למסלול ג׳ או פנו למחשוב (סעיף 02).</li>
+        <li><b class="term">שגיאה כש-<code>--output</code> בפקודה.</b> הדגל לא עובד ב-Windows. שמרו לפי סעיף 09.</li>
+        <li><b class="term">סריקה של קישור GitHub נכשלת.</b> הורידו את הריפו כ-ZIP (<b class="term">Code ← Download ZIP</b>) וסרקו את הקובץ.</li>
+        <li><b class="term">Claude נתקע בחיבור לשרת skillspector.</b> זו תקלה מוכרת בשרת ה-MCP. בינתיים סרקו מהטרמינל, לפי סעיף 07.</li>
+        <li><b class="term">משהו אחר.</b> עצרו, צלמו מסך של ההודעה ושלחו.</li>
+      </ul>
+    </div>
+  </section>
+
+  <footer>
+    <bdi>SkillSpector</bdi> הוא פרויקט קוד פתוח של <bdi>NVIDIA</bdi> ברישיון <bdi>Apache-2.0</bdi>. המקורות: <a href="https://github.com/NVIDIA/skillspector" target="_blank" rel="noopener">הריפו ב-GitHub</a> ו<a href="https://docs.nvidia.com/skills/scanning-agent-skills" target="_blank" rel="noopener">התיעוד של NVIDIA</a>. הסורק הוא שכבת הגנה נוספת, לא תחליף לקריאה של הסקיל ולשיקול דעת.
+    NVIDIA הוא סימן מסחרי של NVIDIA Corporation. המדריך אינו מסונף ל-NVIDIA.
+    <br>כל הזכויות שמורות לראובן קזורר.
+  </footer>
+
+</div>
+
+<script>
+  document.querySelectorAll(".copy").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var text = btn.getAttribute("data-copy") || "";
+      var done = function () {
+        var was = btn.textContent;
+        btn.textContent = "הועתק";
+        setTimeout(function () { btn.textContent = was; }, 1400);
+      };
+      try {
+        navigator.clipboard.writeText(text).then(done, function () { select(btn); });
+      } catch (e) {
+        select(btn);
+      }
+    });
+  });
+  function select(btn) {
+    var pre = btn.parentNode.querySelector("pre");
+    if (!pre) return;
+    var range = document.createRange();
+    range.selectNodeContents(pre);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    btn.textContent = "בחר והעתק";
+  }
+</script>
+
+<!-- visit counting: GoatCounter, no cookies, no personal data -->
+<script data-goatcounter="https://rkariel.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body></html>
