@@ -123,6 +123,67 @@ footer{max-width:900px; margin:0 auto; padding:0 clamp(18px,4vw,32px) 50px; colo
 <div class="wrap">
 
   <div class="week">
+    <div class="week-head"><span class="week-date">9.12</span><span class="week-rule"></span></div>
+    <div class="entries">
+      <div class="entry">
+        <div class="eic">📊</div>
+        <div class="ebody">
+          <span class="etag">POWER BI</span>
+          <h2>Fabric Skills: גרסה חדשה לסקיל שבונה מודל סמנטי</h2>
+          <p>Microsoft Fabric Skills (שנקרא קודם skills-for-fabric) הוא אוסף הסקילים הרשמי של מיקרוסופט שמלמד סוכני AI כמו Claude Code ו-GitHub Copilot לעבוד עם Fabric ו-Power BI. אחד הסקילים בו, semantic-model-authoring, אחראי על המודל הסמנטי, ובגרסה החדשה 0.3.24 (3.12) הוא נבנה מחדש. למה זה חשוב: דשבורד שבונים עם AI טוב רק כמו המודל שמתחתיו.</p>
+          <p><strong>מה התחדש:</strong></p>
+          <ul>
+            <li><strong>עובד לפי מטרה ולא לפי ספר חוקים.</strong> עד עכשיו הסוכן קיבל בעיקר הגדרות ו-best practices, והחליט לבד איך להתקדם. עכשיו אומרים לו מה רוצים, והוא בוחר אחד מ-7 תהליכים מוכנים עם שלבים קבועים: בניית מודל, שינוי, סקירה, הכנה ל-Copilot ולסוכני נתונים, בדיקה, שיפור ביצועים, וניהול ופריסה.</li>
+            <li><strong>חדש: בדיקה שהמספרים נכונים.</strong> תהליך test-model משווה את התוצאות למקור בלתי תלוי. "נשמר" או "השאילתה רצה" כבר לא נחשבים בדיקה.</li>
+            <li><strong>דוח סיום עם ראיות.</strong> בסוף כל משימה הסוכן מדווח מה השתנה, איפה זה נשמר, ואם הבדיקות עברו, נכשלו או לא רצו. בדיקה שלא רצה לא מדווחת כ"עבר".</li>
+            <li><strong>DAX מדויק יותר.</strong> בדיקות חזקות יותר במקומות שבהם מדדים נוטים לטעות: שורות סיכום, Top N עם תיקו, שורות ריקות וגבולות של חישובי זמן.</li>
+            <li><strong>ממוקד יותר.</strong> הקובץ הראשי ירד מ-430 שורות ל-156, ו-14 מסמכי עיון רוכזו ב-5. פחות לקרוא, פחות מקום לאלתר.</li>
+          </ul>
+          <p>התקנה ל-Power BI (מי שכבר התקין: <code dir="ltr">/plugin update</code>):</p>
+          <pre dir="ltr"><code>/plugin marketplace add microsoft/skills-for-fabric
+/plugin install powerbi-authoring@fabric-collection</code></pre>
+          <a class="lnk" href="https://github.com/microsoft/skills-for-fabric" target="_blank" rel="noopener">🔗 github.com/microsoft/skills-for-fabric ↗</a>
+        </div>
+      </div>
+      <div class="entry other">
+        <div class="eic">🖍️</div>
+        <div class="ebody">
+          <span class="etag">TOOLS</span>
+          <h2>Plannotator: מסמנים בדיוק במקום, והסוכן מתקן</h2>
+          <p>כלי קוד פתוח שפותח בדפדפן חלון סקירה לעבודה של סוכן AI. מסמנים קטע ספציפי בדף HTML, בתוכנית שהסוכן הציע או בשינויי קוד, כותבים הערה, וכל ההערות חוזרות לסוכן לתיקון. במקום להסביר "הכותרת השנייה בצד שמאל" פשוט מסמנים אותה. עובד עם Claude Code, Codex, Copilot CLI ועוד. לדף HTML:</p>
+          <pre dir="ltr"><code>/plannotator-annotate report.html --render-html</code></pre>
+          <p>בסרטון, סשן אמיתי: על דף לדוגמה סימנו את הכותרת ("כללית מדי") ואת שלושת הכרטיסים ("לא אומרים כלום"). Claude Code קיבל את שתי ההערות ותיקן רק אותן: כותרת שאומרת מה הדוח מראה, וגרף עמודות (נתוני דמו) במקום הכרטיסים וההרשמה.</p>
+          <a class="lnk" href="https://github.com/backnotprop/plannotator" target="_blank" rel="noopener">🔗 github.com/backnotprop/plannotator ↗</a>
+        </div>
+      </div>
+      <div class="entry other">
+        <div class="eic">🎨</div>
+        <div class="ebody">
+          <span class="etag">TOOLS</span>
+          <h2>Hallmark: שהדף לא ייראה כמו AI slop</h2>
+          <p>מה זה AI slop? Slop באנגלית זה שאריות, דייסה: תוכן שנוצר ב-AI מהר, בלי מחשבה ובלי בדיקה, ונראה כמו כל השאר. בדף אינטרנט רואים את זה מיד: תווית קטנה מעל הכותרת, מילה אחת צבועה בכותרת, אותיות גדולות ומרווחות, גרדיאנט סגול-ורוד והרשמה למייל בסוף הדף.</p>
+          <p>Hallmark הוא סקיל לבניית דפים עם סוכן AI, מבית Together AI, שמסרב לסימנים האלה: הוא בוחר כיוון עיצובי אחד מתוך 50, בונה סביב מה שהמבקר בא לעשות, ובודק את התוצאה בבדיקה משלו. <code dir="ltr">/hallmark audit</code> רק מצביע על הבעיות בדף קיים, ו-<code dir="ltr">/hallmark redesign</code> מעצב אותו מחדש ושומר על התוכן.</p>
+          <p>בסרטון, הרצה אמיתית: דף עם התוכן של הפינה הזו בסגנון "AI" הקלאסי (גרדיאנט סגול, אימוג'י, כרטיסים). הבדיקה של Hallmark מצאה 62 כשלים. אחרי <code dir="ltr">/hallmark redesign</code> הדף נבנה מחדש בכיוון Kiln (רקע כמעט שחור, סריף עברי כבד, כתום אחד): בפתיחה "מדרגות חום" שיורדות מ-62 כשלים ל-0, מדרגה לכל סוג; כל כלי מוצג בחומר האמיתי שלו (צילומי המסך מההרצות, שבעת התהליכים); ההרשמה למייל שלא הייתה מאחוריה שום טופס ירדה. אותן עובדות, 0 כשלים.</p>
+          <div class="links">
+            <a class="lnk" href="corner/2026-12-09-hallmark-page/index.html" target="_blank" rel="noopener">🎨 הדף אחרי Hallmark ↗</a>
+            <a class="lnk" href="https://github.com/nutlope/hallmark" target="_blank" rel="noopener">🔗 github.com/nutlope/hallmark ↗</a>
+          </div>
+        </div>
+      </div>
+      <div class="entry other">
+        <div class="eic">🎥</div>
+        <div class="ebody">
+          <span class="etag">VIDEO</span>
+          <h2>הפינה בסרטון: שלושה כלים חדשים</h2>
+          <p>Hallmark, Plannotator ו-Fabric Skills, כל אחד בהרצה אמיתית ועם התוצאה שלה.</p>
+          <span class="media"><video src="corner/2026-12-09-three-tools.mp4" controls preload="metadata" playsinline></video></span>
+          <a class="lnk" href="corner/2026-12-09-three-tools.mp4" target="_blank" rel="noopener">🎥 פתיחת הסרטון ↗</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="week">
     <div class="week-head"><span class="week-date">2.12</span><span class="week-rule"></span></div>
     <div class="entries">
       <div class="entry cc">
