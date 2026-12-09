@@ -114,6 +114,7 @@
   th{background:var(--raise); font-weight:640; font-size:13px; color:var(--muted)}
   tr:last-child td{border-bottom:0}
   td code{font-size:12.5px}
+  td:first-child > code:only-child{white-space:nowrap}
 
   details{
     border:1px solid var(--line); border-radius:10px;
@@ -184,6 +185,7 @@
     <a href="#path-b">מסלול ב׳</a>
     <a href="#path-c">מסלול ג׳</a>
     <a href="#start">אחרי ההתקנה</a>
+    <a href="#html-agent">דוח מהאייג'נט PBI-HTML-CONTENT</a>
     <a href="#trouble">פתרון תקלות</a>
   </nav>
 
@@ -198,7 +200,7 @@
       </tbody>
     </table>
   </div>
-  <p>הסוקר קורא את קבצי הפרויקט (דפים, ויזואלים, theme, לוגו, מדדי DAX) ומפיק הערכה כללית, מה עובד טוב, ממצאים לפי חומרה (🔴/🟡/🟢), ויזואלים מומלצים מקטלוג בן 44 פריטים, המלצות תפריט צד/ניווט, בדיקת לוגו מחלקה/אוניברסיטה, אייקונים ל-KPI, ערכת צבעים עם theme JSON, המלצות HTML Content (RTL) עם מדד DAX מוכן, ובדיקת כותרות ברורות - לצד ציון בריאות שניתן להשוות בין ביקורות.</p>
+  <p>הסוקר קורא את קבצי הפרויקט (דפים, ויזואלים, theme, לוגו, מדדי DAX) ומפיק הערכה כללית, מה עובד טוב, ממצאים לפי חומרה (🔴/🟡/🟢), ויזואלים מומלצים מקטלוג בן 44 פריטים, המלצות תפריט צד/ניווט, בדיקת לוגו מחלקה/אוניברסיטה, אייקונים ל-KPI, ערכת צבעים עם theme JSON, המלצות HTML Content (RTL) עם מדד DAX מוכן, סריקה של דוחות שנבנו באייג'נט PBI-HTML-CONTENT (<a href="#html-agent">פירוט</a>), ובדיקת כותרות ברורות - לצד ציון בריאות שניתן להשוות בין ביקורות.</p>
 
   <h2 id="choose">איזה מסלול שלי? (בוחרים אחד)</h2>
   <p>ההתקנה תלויה במה שהארגון מאפשר. אתרו את השורה שמתארת את המצב שלכם:</p>
@@ -348,6 +350,55 @@
     <p>הכלי ישאל אם מדובר בדוח רגיל או מתקדם (רגיל ~10 דקות, מתקדם עד ~45 דקות) ויתחיל לעבוד על ה-PBIP.</p>
   </div>
 
+  <h2 id="html-agent">סריקת דוח שנבנה באייג'נט PBI-HTML-CONTENT</h2>
+  <p>דוח שהאייג'נט PBI-HTML-CONTENT בנה מרונדר כמעט כולו מוויזואל <strong>HTML Content</strong>: כל כרטיס, טבלה וכותרת הם מדד DAX שמחזיר HTML. מגרסה <strong>1.29.0</strong> הסורק מזהה דוח כזה לבד, בודק את מה שחשוב בו, ולא מסמן כליקוי דברים שהם חלק מהשיטה.</p>
+
+  <div class="note warn">
+    <span class="tag">⚠️ התקנתם לפני 09.12.2026?</span>
+    <p>עדכנו קודם לפי <a href="#update">לעדכון בעתיד</a>. גרסה ישנה סורקת את הדוח, אבל מסמנת כותרות כבויות ומדדי HTML כליקויים ולא בודקת את הוויזואל עצמו.</p>
+  </div>
+
+  <ol class="steps">
+    <li>
+      <h3>פתיחת תיקיית הפרויקט של האייג'נט</h3>
+      <p>ב-Claude Code פותחים (Open folder) את התיקייה שבה האייג'נט שמר את הדוח: התיקייה עם קובץ ה-<code>.pbip</code>. אין צורך לשמור מחדש: האייג'נט כבר עובד ב-PBIP.</p>
+    </li>
+    <li>
+      <h3>בקשת ביקורת, כמו בכל דוח</h3>
+<pre dir="ltr"><code>בקר לי את הדוח ותן סיכום ביקורת</code></pre>
+      <div class="note ok">
+        <span class="tag">✅ איך יודעים שזה עבד</span>
+        <p>בפלט של הבדיקות הדטרמיניסטיות מופיעה שורה שמתחילה ב-🧩 "זוהה דוח HTML Content", עם מספר הוויזואלים ומדדי ה-HTML, ובדוח הביקורת יש סעיף <strong>HTML Content</strong>. אם השורה לא מופיעה, הגרסה המותקנת ישנה.</p>
+      </div>
+    </li>
+    <li>
+      <h3>תיקון דרך האייג'נט</h3>
+      <p>לכל ממצא יש "פרומפט להעתקה". מדביקים אותו בסשן של האייג'נט PBI-HTML-CONTENT, לא עורכים ידנית את מדד ה-HTML הארוך. אחרי התיקון: Apply external changes ב-Desktop, ומריצים שוב את הסורק.</p>
+    </li>
+  </ol>
+
+  <h3>מה נבדק בדוח של האייג'נט</h3>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>קוד</th><th>מה נבדק</th><th>מה קורה אם לא</th></tr></thead>
+      <tbody>
+        <tr><td><code>HTC-01</code></td><td>ריפוד 0 בכל ויזואל HTML Content</td><td>הכרטיס קטן ב-30px וחלקו התחתון נחתך</td></tr>
+        <tr><td><code>HTC-02</code></td><td>הוויזואל רשום ב-<code>report.json</code></td><td>במחשב אחר נפתחים ריבועים ריקים</td></tr>
+        <tr><td><code>HTC-03</code></td><td>מהדורת Secure ולא Regular</td><td>הוויזואלים לא יוצאים ל-PDF/PowerPoint ולמנויי מייל</td></tr>
+        <tr><td><code>HTC-04</code></td><td>אין במדד script, אירועי <code>on…</code>, פקדי טופס או קישורים/גופנים חיצוניים</td><td>החלק נמחק בשקט ולא מופיע</td></tr>
+        <tr><td><code>HTC-05</code></td><td>אין <code>prefers-reduced-motion</code> במדד</td><td>כשאנימציות כבויות ב-Windows, כל התוכן נעלם</td></tr>
+        <tr><td><code>HTC-06</code></td><td>אין הערות <code>//</code> בתוך <code>&lt;style&gt;</code></td><td>שאר העיצוב של הכרטיס נשבר</td></tr>
+        <tr><td><code>HTC-07</code></td><td>אלמנט עם סמן לחיצה יושב בוויזואל שיש לו Context</td><td>המשתמש לוחץ ושום דבר לא קורה</td></tr>
+        <tr><td><code>HTC-08</code></td><td>לכל ויזואל HTML Content יש מדד</td><td>ריבוע ריק בדוח</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><strong>מה לא נחשב ליקוי בדוח כזה:</strong> כותרת ויזואל כבויה (הכותרת בתוך ה-HTML), דף בלי textbox כותרת, מדד HTML בלי פורמט מספרי, <code>+0</code> במדד HTML (הופך ריק ל-0), והרבה תנאי IF במדד HTML. מדדים רגילים בדוח נבדקים כרגיל, וגם החלק העסקי של מדדי ה-HTML (חלוקה בלי DIVIDE, טבלת תאריכים וכו').</p>
+  <div class="note">
+    <span class="tag">מה הסורק לא רואה</span>
+    <p>הסורק קורא קבצים ולא מריץ את Power BI, ולכן הוא לא רואה איך הכרטיס נראה בפועל ומה ה-sanitizer מחק. את זה בודקים ב-Desktop: בעיצוב הוויזואל מפעילים Content formatting ← Enable diagnostics, ואז קליק על הוויזואל במצב עריכה ← Ctrl+D ← לשוניות <strong>Raw HTML</strong> ו-<strong>Sanitizer</strong>. דוח הביקורת יכתוב במפורש שזה לא נבדק.</p>
+  </div>
+
   <h2 id="trouble">אם משהו לא עבד</h2>
   <div class="tbl">
     <table>
@@ -358,12 +409,13 @@
         <tr><td>התוסף לא מופיע אחרי הפעלה מחדש</td><td>ב׳</td><td>ודאו את המבנה <code>...\plugins\powerbi-report-reviewer\.claude-plugin\plugin.json</code>, והסירו תיקייה כפולה אם נוצרה.</td></tr>
         <tr><td>Claude Code מתלונן על התו <code>#</code>, או שההודעה "נבלעת"</td><td>ג׳</td><td>הודבק טקסט שמתחיל ב-<code>#</code> ו-Claude Code מפרש זאת כפקודת זיכרון. אל תדביקו את תוכן <code>CLAUDE.md</code> לצ'אט - שמרו אותו כקובץ בתיקיית הפרויקט.</td></tr>
         <tr><td>גם skills לא נטענים</td><td>ב׳ ← ג׳</td><td>עברו למסלול ג׳ - הוא לא דורש התקנה.</td></tr>
+        <tr><td>בדוח של האייג'נט PBI-HTML-CONTENT אין שורת 🧩, ויש ממצאים על כותרות כבויות</td><td>כולם</td><td>הגרסה המותקנת ישנה. עדכנו לפי <a href="#update">לעדכון בעתיד</a> והריצו שוב.</td></tr>
         <tr><td>הכל חסום</td><td>-</td><td>מסלול ג׳ תמיד עובד. לתוספים - פנו למנהל המערכת.</td></tr>
       </tbody>
     </table>
   </div>
 
-  <h2>לעדכון בעתיד</h2>
+  <h2 id="update">לעדכון בעתיד</h2>
   <div class="tbl">
     <table>
       <thead><tr><th>מסלול</th><th>איך מעדכנים</th></tr></thead>
@@ -382,7 +434,7 @@
       <tbody>
         <tr><td>Skills</td><td>2</td><td>סוקר דוח Power BI (ביקורת בעברית, קריא-בלבד) + חיפוש ידע עיצובי (BM25)</td></tr>
         <tr><td>Scripts</td><td>7</td><td><code>pbi_extract</code> / <code>pbi_analyze</code> / <code>pbi_check</code> / <code>pbi_doc</code> / <code>pbi_map</code> / <code>pbi_bench</code> / <code>pbi_validate</code> (סוקר) · BM25 search</td></tr>
-        <tr><td>Tests</td><td>22</td><td><code>test_pbi_bench</code> + <code>test_pbi_check</code> + <code>test_stability</code> (סוקר)</td></tr>
+        <tr><td>Tests</td><td>22</td><td><code>test_pbi_bench</code> + <code>test_pbi_check</code> + <code>test_stability</code> + <code>test_html_content</code> (סוקר)</td></tr>
         <tr><td>Agents / Hooks / MCP</td><td>0</td><td>לא נדרש - הסוכן עצמאי לחלוטין</td></tr>
       </tbody>
     </table>
