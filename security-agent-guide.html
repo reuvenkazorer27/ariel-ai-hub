@@ -1,0 +1,394 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>שומר הסף · סוכן האבטחה: בודקים את הפרויקט לפני שמשתפים</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%2316181A%27/%3E%3Cpath d=%27M16 5.5 L25 9 V15.5 C25 21 21 24.5 16 26.5 C11 24.5 7 21 7 15.5 V9 Z%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%272.4%27 stroke-linejoin=%27round%27/%3E%3Cpath d=%27M11.5 16 L14.6 19 L20.5 12.8%27 fill=%27none%27 stroke=%27%2332D583%27 stroke-width=%272.6%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Assistant:wght@400;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  /* A tool guide wears the tool's colors. This tool has no brand, so its colors are
+     the ones it actually produces: the traffic light of its report. Green is the
+     accent for steps and checks; red and amber appear only where they mean severity. */
+  :root {
+    color-scheme: light;
+    --bg: #F4F4F0;
+    --surface: #FFFFFF;
+    --ink: #16181A;
+    --ink-soft: #50555A;
+    --rule: #D9DAD5;
+    --green: #12B76A;
+    --green-ink: #067647;
+    --green-tint: #E3F4EA;
+    --amber: #B54708;
+    --amber-dot: #F79009;
+    --amber-tint: #FEF0DC;
+    --red: #B42318;
+    --red-dot: #F04438;
+    --red-tint: #FDE8E6;
+    --code-bg: #17191B;
+    --code-fg: #DDE3E8;
+    --code-dim: #8D969E;
+    --link: #05603A;
+    --display: "Rubik", "Segoe UI", sans-serif;
+    --body: "Assistant", "Segoe UI", sans-serif;
+    --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { overflow-x: clip; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 17px; line-height: 1.7; }
+  .wrap { max-width: 50rem; margin-inline: auto; padding-inline: max(16px, env(safe-area-inset-left, 0px)); padding-block: 3rem 4.5rem; }
+
+  h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; overflow-wrap: break-word; min-width: 0; }
+  h1 { font-size: clamp(2rem, 6vw, 2.9rem); font-weight: 700; line-height: 1.2; }
+  h1 em { font-style: normal; color: var(--green-ink); }
+  h2 { font-size: 1.5rem; font-weight: 700; }
+  h3 { font-size: 1.05rem; font-weight: 500; }
+  p { margin: 0; }
+
+  .mast { display: flex; flex-direction: column; gap: 1.25rem; }
+  .mark { width: 46px; height: 46px; display: block; }
+  .name { font-family: var(--display); font-weight: 500; color: var(--green-ink); font-size: 1.05rem; margin-bottom: -.5rem; }
+  .dl { display: inline-flex; align-items: center; gap: .6rem; margin-top: .25rem; font-family: var(--display); font-weight: 500; font-size: 1.05rem; color: #fff; background: var(--ink); text-decoration: none; padding: .75rem 1.3rem; border-radius: 10px; }
+  .dl:hover { background: var(--green-ink); }
+  .dl small { font-weight: 400; opacity: .75; font-size: .85rem; }
+  .lede { font-size: 1.15rem; color: var(--ink-soft); max-width: 46ch; }
+  .facts { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .25rem; }
+  .fact { font-size: .82rem; font-family: var(--display); font-weight: 500; padding: .25rem .7rem; border-radius: 999px; background: var(--green-tint); color: var(--green-ink); }
+  .fact.warn { background: var(--amber-tint); color: var(--amber); }
+
+  .media { margin-top: 1.75rem; border-radius: 12px; overflow: hidden; background: var(--code-bg); }
+  .media video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+
+  section { margin-top: 3.25rem; }
+  .sec-head { display: flex; align-items: baseline; gap: .75rem; border-bottom: 1px solid var(--rule); padding-bottom: .55rem; margin-bottom: 1.4rem; }
+  .sec-no { font-family: var(--mono); font-size: .85rem; color: var(--green-ink); font-weight: 500; flex: none; }
+  .prose > * + * { margin-top: 1rem; }
+
+  ol.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.1rem; counter-reset: step; }
+  ol.steps > li { display: grid; grid-template-columns: 1.9rem minmax(0, 1fr); gap: .85rem; align-items: start; }
+  ol.steps > li::before { content: counter(step); counter-increment: step; font-family: var(--display); font-weight: 700; font-size: 1.1rem; color: var(--green-ink); text-align: center; line-height: 1.6; }
+  ol.steps > li > div { min-width: 0; }
+  .sub { color: var(--ink-soft); font-size: .95rem; margin-top: .5rem; }
+
+  ul.plain { margin: 0; padding: 0; list-style: none; display: grid; gap: .6rem; }
+  ul.plain > li { position: relative; padding-inline-start: 1.3rem; }
+  ul.plain > li::before { content: ""; position: absolute; inset-inline-start: .3rem; top: .72rem; width: .35rem; height: .35rem; border-radius: 50%; background: var(--green); }
+  ul.plain.no > li::before { background: var(--ink-soft); }
+  b, strong { font-weight: 600; }
+  .term { font-family: var(--display); font-weight: 500; }
+
+  code { font-family: var(--mono); font-size: .88em; direction: ltr; unicode-bidi: isolate; background: var(--green-tint); color: var(--green-ink); padding: .1em .38em; border-radius: 4px; white-space: nowrap; }
+  .code { position: relative; margin-top: 1rem; background: var(--code-bg); border-radius: 10px; overflow: hidden; }
+  .code pre { margin: 0; padding: 1rem 1.1rem; direction: ltr; text-align: left; overflow-x: auto; color: var(--code-fg); font-family: var(--mono); font-size: .85rem; line-height: 1.75; }
+  .code.has-copy pre { padding-top: 2.9rem; }
+  .code .dim { color: var(--code-dim); }
+  .code pre.he { direction: rtl; text-align: right; white-space: pre-wrap; font-family: var(--body); font-size: .95rem; }
+  .copy { position: absolute; top: .55rem; left: .55rem; font-family: var(--display); font-size: .72rem; font-weight: 500; color: var(--code-fg); background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); border-radius: 6px; padding: .22rem .6rem; cursor: pointer; }
+  .copy:hover { background: rgba(255,255,255,.18); }
+  .copy:focus-visible, a:focus-visible, video:focus-visible { outline: 2px solid var(--green-ink); outline-offset: 2px; }
+
+  .table-scroll { overflow-x: auto; margin-top: 1rem; }
+  table { border-collapse: collapse; width: 100%; min-width: 30rem; font-size: .95rem; }
+  th, td { text-align: start; padding: .65rem .8rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-family: var(--display); font-weight: 500; font-size: .82rem; color: var(--ink-soft); border-bottom: 2px solid var(--rule); }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+
+  .note { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 1rem 1.15rem; margin-top: 1.25rem; }
+  .note .label { font-family: var(--display); font-weight: 500; font-size: .8rem; color: var(--green-ink); display: block; margin-bottom: .3rem; }
+  .note.caution .label { color: var(--amber); }
+
+  /* The one mechanism of the page: the real traffic light the agent returned for the
+     demo project (a student feedback form with fake keys). Static, no motion. */
+  .report { margin-top: 1.4rem; background: var(--surface); border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; }
+  .report-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .9rem 1.15rem; border-bottom: 1px solid var(--rule); }
+  .report-head h3 { font-size: 1rem; }
+  .verdict { display: inline-flex; align-items: center; gap: .45rem; font-family: var(--display); font-weight: 500; font-size: .85rem; color: var(--red); background: var(--red-tint); padding: .2rem .7rem; border-radius: 999px; }
+  .verdict::before { content: ""; width: .55rem; height: .55rem; border-radius: 50%; background: var(--red-dot); }
+  .findings { list-style: none; margin: 0; padding: 0; }
+  .findings li { display: grid; grid-template-columns: .7rem minmax(0, 1fr) auto; gap: .8rem; align-items: baseline; padding: .75rem 1.15rem; border-bottom: 1px solid var(--rule); }
+  .findings li:last-child { border-bottom: 0; }
+  .findings .dot { width: .7rem; height: .7rem; border-radius: 50%; align-self: center; }
+  .findings .sev { font-family: var(--display); font-weight: 500; font-size: .82rem; }
+  .crit .dot { background: var(--red-dot); }   .crit .sev { color: var(--red); }
+  .med .dot { background: var(--amber-dot); }  .med .sev { color: var(--amber); }
+  .low .dot { background: var(--green); }      .low .sev { color: var(--green-ink); }
+  .findings .what { display: block; color: var(--ink-soft); font-size: .92rem; }
+  .report-foot { padding: .75rem 1.15rem; background: var(--bg); font-size: .92rem; color: var(--ink-soft); }
+
+  a { color: var(--link); }
+  footer { margin-top: 4rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); color: var(--ink-soft); font-size: .88rem; }
+
+  @media (max-width: 420px) {
+    body { font-size: 16px; }
+    ol.steps > li { grid-template-columns: 1.5rem minmax(0, 1fr); }
+    .findings li { grid-template-columns: .7rem minmax(0, 1fr); }
+    .findings .sev { grid-column: 2; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="mast">
+    <svg class="mark" viewBox="0 0 46 46" aria-hidden="true"><rect width="46" height="46" rx="11" fill="#16181A"/><path d="M23 8.5 L35 13 V22 C35 29.4 29.6 34.3 23 36.8 C16.4 34.3 11 29.4 11 22 V13 Z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M17 22.6 L21.2 26.6 L29.2 18.2" fill="none" stroke="#32D583" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <p class="name">שומר הסף · סוכן האבטחה של הארגון</p>
+    <h1>בודקים את הפרויקט <em>לפני</em> שמשתפים</h1>
+    <p class="lede"><b>שומר הסף</b> הוא סוכן ל-<bdi>Claude Code</bdi> שבודק אבטחה של אתרים, אפליקציות וגיליונות שבונים בארגון, ומחזיר דוח בעברית פשוטה: מה הבעיה, מה יכול לקרות ומה לעשות.</p>
+    <div class="facts">
+      <span class="fact">מדריך התקנה ושימוש</span>
+      <span class="fact">Windows · PowerShell</span>
+      <span class="fact">בלי אדמין ובלי Node</span>
+      <span class="fact warn"><bdi>Python 3.9</bdi> ומעלה</span>
+    </div>
+  </header>
+
+  <div class="media">
+    <video src="corner/2026-12-16-security-agent.mp4#t=5" controls preload="metadata" playsinline aria-label="סרטון: סוכן האבטחה בודק פרויקט הדגמה"></video>
+  </div>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">01</span><h2>מה הוא בודק</h2></div>
+    <div class="prose">
+      <p>הסוכן בודק <b>את הפרויקט שלכם</b>, לא את <bdi>Claude</bdi> ולא את הסקילים שלו. הוא מתאים ל:</p>
+      <ul class="plain">
+        <li>אתר או אפליקציה ב-<bdi>Base44</bdi>, <bdi>Netlify</bdi>, <bdi>Vercel</bdi> או <bdi>Cloudflare</bdi>.</li>
+        <li>אפליקציה ב-<bdi>Power Apps</bdi> או תהליך ב-<bdi>Power Automate</bdi>.</li>
+        <li>גיליון עם <bdi>Apps Script</bdi>, מסד ב-<bdi>Supabase</bdi>, או פרויקט שרץ על המחשב.</li>
+        <li>הריפו של הפרויקט ב-<bdi>GitHub</bdi>: ציבורי או פרטי, סודות בגרסאות קודמות, גיבוי.</li>
+      </ul>
+      <p>מה הוא מחפש: מפתחות וסיסמאות שנחשפו, מי יכול לראות או לשנות מה, טפסים וקבצים שכל אחד יכול להעלות, ונתונים רגישים כמו תעודות זהות שנמצאים במקום ציבורי.</p>
+      <div class="note">
+        <span class="label">רוצים לבדוק סקיל לפני שמתקינים?</span>
+        לזה יש כלי אחר: <a href="skillspector-guide.html">המדריך ל-<bdi>SkillSpector</bdi></a>. הסוכן הזה בודק את מה שבניתם, לא סקילים.
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">02</span><h2>לפני שמתחילים</h2></div>
+    <div class="prose">
+      <ul class="plain">
+        <li><b class="term">Claude Code</b>: באפליקציית <bdi>Claude</bdi> (לשונית <bdi>Code</bdi>) או בטרמינל.</li>
+        <li><b class="term">Python 3.9 ומעלה</b>. בודקים ב-PowerShell עם <code>python --version</code>. אין? מתקינים מ-<bdi>Software Center</bdi>, לא מאתר חיצוני.</li>
+        <li><b class="term">git</b>: מומלץ, כדי שהסוכן יבדוק גם את היסטוריית הפרויקט.</li>
+        <li><b class="term">לא נדרשים</b>: הרשאות אדמין, <bdi>Node.js</bdi>, <bdi>plugin</bdi> או מפתח <bdi>API</bdi>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">03</span><h2>מורידים את הקבצים</h2></div>
+    <div class="prose">
+      <ol class="steps">
+        <li><div><a class="dl" href="corner/2026-12-16-security-agent.zip" download>הורדת ZIP <small>137KB · 35 קבצים</small></a><div class="sub">בתוך ה-ZIP: הסקיל, שני הסוכנים (בודק ומאמת), ה-hook שחוסם כונני רשת, סקריפט התקנה ומדריך התקנה מלא (<bdi>INSTALL.md</bdi>).</div></div></li>
+        <li><div>פותחים את ה-ZIP לתיקייה מקומית, למשל <code>C:\Temp\security-agent</code>: לחיצה ימנית על הקובץ ← <b>Extract All</b>.<div class="sub">לא על כונן רשת ולא בתיקייה משותפת. הסוכן וה-hook חוסמים גישה לכוננים כאלה.</div></div></li>
+      </ol>
+      <div class="note">
+        <span class="label">✅ בדיקה</span>
+        בתיקייה שפתחתם יש <code>install.ps1</code>, <code>INSTALL.md</code> ותיקיות בשם <code>skill</code>, <code>agents</code> ו-<code>hooks</code>.
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">04</span><h2>איזה מסלול שלי</h2></div>
+    <div class="prose">
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>מסלול</th><th>למי</th><th>מה צריך</th></tr></thead>
+          <tbody>
+            <tr><td>א׳ · סקריפט התקנה</td><td>כמעט כולם</td><td>להריץ את <bdi>install.ps1</bdi> מהתיקייה</td></tr>
+            <tr><td>ב׳ · העתקה ידנית</td><td>המחשב חוסם הרצת סקריפטים</td><td>ארבע פקודות העתקה</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>לא בטוחים? נסו את א׳. אם מופיעה שגיאה על מדיניות הרצה, עברו ל-ב׳. <b>לא משנים את מדיניות ההרצה</b> כדי לעקוף את החסימה.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">05</span><h2>מסלול א׳ · סקריפט התקנה</h2></div>
+    <div class="prose">
+      <ol class="steps">
+        <li><div>פתחו PowerShell רגיל (לא כמנהל) <b>בתוך</b> התיקייה שפתחתם: בסייר הקבצים, לחיצה ימנית על התיקייה ← <b>Open in Terminal</b>.</div></li>
+        <li>
+          <div>
+            <div>הריצו את ההתקנה:</div>
+            <div class="code has-copy"><button class="copy" type="button" data-copy="powershell -NoProfile -File .\install.ps1">העתק</button><pre>powershell -NoProfile -File .\install.ps1</pre></div>
+            <div class="sub">הסקריפט מעתיק את הסקיל, שני הסוכנים וה-hook לתיקיית <code>%USERPROFILE%\.claude</code>. הוא לא נוגע בהגדרות ולא ניגש לרשת.</div>
+          </div>
+        </li>
+      </ol>
+      <div class="note">
+        <span class="label">✅ בדיקה</span>
+        בסוף מופיע בירוק <code>Skill + 2 agents + hook installed: yes</code>. בהתקנה ראשונה תופיע גם שורה צהובה <code>Hook registered in settings.json: NO</code>. זה צפוי: את הרישום עושים בסעיף 07.
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">06</span><h2>מסלול ב׳ · העתקה ידנית</h2></div>
+    <div class="prose">
+      <p>מריצים ב-PowerShell בתוך התיקייה שפתחתם, פקודה אחרי פקודה:</p>
+      <ol class="steps">
+        <li><div>יוצרים את התיקיות:<div class="code has-copy"><button class="copy" type="button" data-copy='New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills", "$env:USERPROFILE\.claude\agents", "$env:USERPROFILE\.claude\hooks" | Out-Null'>העתק</button><pre>New-Item -ItemType Directory -Force "$env:USERPROFILE\.claude\skills", "$env:USERPROFILE\.claude\agents", "$env:USERPROFILE\.claude\hooks" | Out-Null</pre></div></div></li>
+        <li><div>מעתיקים את הסקיל:<div class="code has-copy"><button class="copy" type="button" data-copy='Copy-Item -Recurse -Force ".\skill\security-review-ariel" "$env:USERPROFILE\.claude\skills\"'>העתק</button><pre>Copy-Item -Recurse -Force ".\skill\security-review-ariel" "$env:USERPROFILE\.claude\skills\"</pre></div></div></li>
+        <li><div>מעתיקים את שני הסוכנים: זה שבודק, וזה שמאמת כל ממצא חמור בנפרד:<div class="code has-copy"><button class="copy" type="button" data-copy='Copy-Item -Force ".\agents\*.md" "$env:USERPROFILE\.claude\agents\"'>העתק</button><pre>Copy-Item -Force ".\agents\*.md" "$env:USERPROFILE\.claude\agents\"</pre></div></div></li>
+        <li><div>מעתיקים את ה-hook שחוסם כונני רשת:<div class="code has-copy"><button class="copy" type="button" data-copy='Copy-Item -Force ".\hooks\block_network_drives.py" "$env:USERPROFILE\.claude\hooks\"'>העתק</button><pre>Copy-Item -Force ".\hooks\block_network_drives.py" "$env:USERPROFILE\.claude\hooks\"</pre></div></div></li>
+      </ol>
+      <div class="note">
+        <span class="label">✅ בדיקה</span>
+        הפקודה הבאה מחזירה <code>True</code>:
+        <div class="code has-copy"><button class="copy" type="button" data-copy='Test-Path "$env:USERPROFILE\.claude\skills\security-review-ariel\SKILL.md"'>העתק</button><pre>Test-Path "$env:USERPROFILE\.claude\skills\security-review-ariel\SKILL.md"</pre></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">07</span><h2>חוסמים כונני רשת (חובה בארגון)</h2></div>
+    <div class="prose">
+      <p>ה-hook בודק כל פקודה של <bdi>Claude</bdi> לפני שהיא רצה, וחוסם גישה לכונן הרשת ולתיקיות משותפות. כדי שיפעל, רושמים אותו פעם אחת בקובץ ההגדרות.</p>
+      <ol class="steps">
+        <li>
+          <div>
+            <div>מדפיסים את הבלוק המדויק למחשב שלכם:</div>
+            <div class="code has-copy"><button class="copy" type="button" data-copy='$p = "$env:USERPROFILE\.claude\hooks\block_network_drives.py" -replace "\\","/"; @{hooks=@{PreToolUse=@(@{matcher="Bash|PowerShell|Read|Write|Edit|MultiEdit|Glob|Grep|NotebookEdit|LSP"; hooks=@(@{type="command"; command="python -I `"$p`""; timeout=10})})}} | ConvertTo-Json -Depth 8'>העתק</button><pre>$p = "$env:USERPROFILE\.claude\hooks\block_network_drives.py" -replace "\\","/"; @{hooks=@{PreToolUse=@(@{matcher="Bash|PowerShell|Read|Write|Edit|MultiEdit|Glob|Grep|NotebookEdit|LSP"; hooks=@(@{type="command"; command="python -I `"$p`""; timeout=10})})}} | ConvertTo-Json -Depth 8</pre></div>
+          </div>
+        </li>
+        <li><div>פותחים את <code>%USERPROFILE%\.claude\settings.json</code> בפנקס רשימות. אין קובץ? יוצרים אותו עם הבלוק שהודפס.<div class="sub">יש כבר קובץ? מוסיפים את <code>"hooks"</code> לתוכו. אם יש בו כבר <code>"PreToolUse"</code>, מוסיפים את האובייקט לרשימה הקיימת, ולא יוצרים בלוק שני.</div></div></li>
+        <li><div>סוגרים את <bdi>Claude</bdi> לגמרי ופותחים מחדש. הגדרות נטענות רק בסשן חדש.</div></li>
+      </ol>
+      <div class="note caution">
+        <span class="label">לא בודקים מול הכונן האמיתי</span>
+        עצם הניסיון הוא כבר גישה. מי שרוצה לבדוק את החסימה מריץ את <code>python -I .\evals\test_hook.py</code> מתוך התיקייה. הבדיקה הזו עובדת על מחרוזות בלבד.
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">08</span><h2>הסקירה הראשונה</h2></div>
+    <div class="prose">
+      <ol class="steps">
+        <li><div>פותחים סשן חדש ב-<bdi>Claude Code</bdi> <b>בתיקיית הפרויקט</b>. פרויקט ב-<bdi>Base44</bdi> או <bdi>Power Apps</bdi>? קודם מייצאים את הקוד לתיקייה (ב-<bdi>Base44</bdi>: <bdi>Export</bdi> או חיבור ל-<bdi>GitHub</bdi>).</div></li>
+        <li>
+          <div>
+            <div>כותבים:</div>
+            <div class="code has-copy"><button class="copy" type="button" data-copy="/security-review-ariel">העתק</button><pre>/security-review-ariel</pre></div>
+            <div class="sub">אפשר גם במילים: "סקירת אבטחה לפרויקט הזה". הפקודה בשם עובדת תמיד, בלי תלות בניסוח.</div>
+          </div>
+        </li>
+        <li><div>מאשרים את הפקודות ש-<bdi>Claude</bdi> מבקש להריץ. הוא רק קורא: מריץ סורק, קורא קוד וכותב דוח.</div></li>
+      </ol>
+      <div class="note">
+        <span class="label">✅ בדיקה</span>
+        בסוף מתקבל קובץ דוח בתיקייה, ובראשו רמזור: 🔴 לעצור ולתקן עכשיו, 🟠 לתקן השבוע, או 🟢 אין ממצאים חמורים.
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">09</span><h2>מה מקבלים</h2></div>
+    <div class="prose">
+      <p>כך נראה הדוח של פרויקט ההדגמה מהסרטון: טופס משוב לסטודנטים על <bdi>Supabase</bdi>, עם חורים שהכנסנו בכוונה ומפתחות מזויפים.</p>
+      <div class="report" role="figure" aria-label="הדוח של פרויקט ההדגמה">
+        <div class="report-head"><h3>טופס משוב לסטודנטים</h3><span class="verdict">לעצור עכשיו</span></div>
+        <ul class="findings">
+          <li class="crit"><span class="dot"></span><span>כל מי שפותח את הטופס מקבל את מפתח המנהל<span class="what">אדם מבחוץ מעתיק את המפתח מהדף, ויכול לקרוא, לשנות ולמחוק את כל התשובות.</span></span><span class="sev">קריטי</span></li>
+          <li class="crit"><span class="dot"></span><span>השמות והמיילים של הסטודנטים פתוחים לכל מי שמחזיק קישור<span class="what">אין במסד כללי הרשאות, ומסך התשובות פתוח בלי סיסמה.</span></span><span class="sev">קריטי</span></li>
+          <li class="crit"><span class="dot"></span><span>תשובה בטופס יכולה להשתלט על מסך המנהל<span class="what">מי שכותב קוד במקום משוב, הקוד שלו רץ בדפדפן של מי שקורא את התשובות.</span></span><span class="sev">גבוה</span></li>
+          <li class="med"><span class="dot"></span><span>כל קובץ שמישהו מעלה נגיש לכל העולם<span class="what">כל אחד מעלה כל קובץ, והוא מקבל כתובת פתוחה לכולם.</span></span><span class="sev">בינוני</span></li>
+        </ul>
+        <div class="report-foot">5 ממצאים חמורים, וכל אחד עבר אימות של סוכן שני. נבדקו כל 6 הקבצים. ההגדרות בחשבון <bdi>Supabase</bdi> לא נבדקו.</div>
+      </div>
+      <p>הדוח בנוי משני חלקים:</p>
+      <ul class="plain">
+        <li><b class="term">חלק א׳, לבעלים</b>: רמזור, מה יכול לקרות במילים פשוטות, מה לעשות ומי עושה. בלי קוד.</li>
+        <li><b class="term">חלק ב׳, נספח טכני</b>: קובץ ושורה לכל ממצא, איך מתקנים, וצ'קליסט לקונסולה של הפלטפורמה.</li>
+      </ul>
+      <p>כל ממצא קריטי או גבוה עובר <b>סוכן שני</b> שמנסה להפריך אותו לפני שהוא נכנס לדוח. בסוף הדוח כתוב גם מה <b>לא</b> נבדק, כדי שלא תחשבו שהכול בסדר כשחלק לא נבדק.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">10</span><h2>מה הוא לא עושה</h2></div>
+    <div class="prose">
+      <ul class="plain no">
+        <li>לא משנה קבצים. מתקן רק ממצא שביקשתם בשמו.</li>
+        <li>לא מעלה לאוויר, לא עושה <bdi>push</bdi> ולא משנה הגדרות בקונסולה.</li>
+        <li>לא פונה לאתר החי ולא ל-<bdi>GitHub</bdi> בלי שתאשרו.</li>
+        <li>לא מעתיק לדוח תעודות זהות, סיסמאות, תקציבים או פרטים אישיים. רק סוג, מיקום וכמות.</li>
+        <li>לא ניגש לכונני רשת ולתיקיות משותפות.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">11</span><h2>רוצים לשפר? פותחים PR</h2></div>
+    <div class="prose">
+      <p>הסוכן משותף לכולנו. ככל שנשתמש בו ונשפר אותו, הוא ישמור טוב יותר על כל הפרויקטים בארגון.</p>
+      <ul class="plain">
+        <li><b class="term">גישה לריפו:</b> הקוד נמצא ב<a href="https://github.com/reuvenkazorer27/ariel-security-agent" target="_blank" rel="noopener">ריפו <bdi>ariel-security-agent</bdi></a> ב-<bdi>GitHub</bdi>. הריפו פרטי: מי שרוצה גישה ולהצטרף כ-<bdi>contributor</bdi> שולח לראובן את שם המשתמש שלו ב-<bdi>GitHub</bdi>, וראובן יצרף אותו.</li>
+        <li><b class="term">התראת שווא או ממצא שפוספס?</b> פותחים <bdi>PR</bdi> בריפו, רצוי עם מקרה בדיקה קטן. לא מצליחים לתקן? מספיק <bdi>Issue</bdi> עם תיאור.</li>
+        <li><b class="term">פלטפורמה שחסרה או צ'קליסט לא מדויק?</b> עורכים את הקובץ שלה בתיקייה <code>references/platforms</code>.</li>
+        <li><b class="term">לעולם לא מעלים לריפו</b> דוח סקירה אמיתי, צילום מסך מפרויקט, מפתח או נתונים של הארגון.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="sec-head"><span class="sec-no">12</span><h2>מה לבדוק כשמשהו לא עובד</h2></div>
+    <div class="prose">
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>מה רואים</th><th>מה עושים</th></tr></thead>
+          <tbody>
+            <tr><td>הסקיל לא מופיע</td><td>פותחים סשן חדש. בודקים שהקובץ נמצא ב-<code>.claude\skills\security-review-ariel\SKILL.md</code> ולא בתיקייה כפולה.</td></tr>
+            <tr><td><bdi>python</bdi> לא מוכר</td><td>מתקינים <bdi>Python</bdi> מ-<bdi>Software Center</bdi> וסוגרים ופותחים את <bdi>PowerShell</bdi>.</td></tr>
+            <tr><td>שגיאה על מדיניות הרצה</td><td>עוברים למסלול ב׳. לא משנים את המדיניות.</td></tr>
+            <tr><td><bdi>ORG-BLOCKED</bdi></td><td>ביקשתם לסרוק כונן רשת. מעתיקים את הקבצים לתיקייה מקומית וסורקים אותה.</td></tr>
+            <tr><td>"נחסם: הפעולה פונה לכונן…"</td><td>ה-hook עצר פקודה שמזכירה את כונן הרשת, גם אם רק כטקסט. מנסחים בלי האות של הכונן.</td></tr>
+            <tr><td>כל פקודה נכשלת עם שגיאת hook</td><td>הנתיב ב-<code>settings.json</code> לא נכון. מדפיסים שוב את הבלוק (סעיף 07) ומחליפים.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>מי שלא הצליח לתקן – עוצר, מצלם מסך ושולח לראובן.</p>
+    </div>
+  </section>
+
+  <footer>
+    הסוכן הוא שכבת הגנה נוספת, לא תחליף לבדיקה של איש אבטחה. הוא קורא קבצים ולא בודק את המערכת החיה. חלק מהתהליך מותאם מ-<a href="https://github.com/msitarzewski/agency-agents" target="_blank" rel="noopener"><bdi>agency-agents</bdi></a> (רישיון <bdi>MIT</bdi>).
+    <br>כל הזכויות שמורות לראובן קזורר.
+  </footer>
+
+</div>
+
+<script>
+  document.querySelectorAll(".copy").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var text = btn.getAttribute("data-copy") || "";
+      var done = function () {
+        var was = btn.textContent;
+        btn.textContent = "הועתק";
+        setTimeout(function () { btn.textContent = was; }, 1400);
+      };
+      try {
+        navigator.clipboard.writeText(text).then(done, function () { select(btn); });
+      } catch (e) {
+        select(btn);
+      }
+    });
+  });
+  function select(btn) {
+    var pre = btn.parentNode.querySelector("pre");
+    if (!pre) return;
+    var range = document.createRange();
+    range.selectNodeContents(pre);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    btn.textContent = "בחר והעתק";
+  }
+</script>
+
+<!-- visit counting: GoatCounter, no cookies, no personal data -->
+<script data-goatcounter="https://rkariel.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body></html>
