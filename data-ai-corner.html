@@ -123,6 +123,54 @@ footer{max-width:900px; margin:0 auto; padding:0 clamp(18px,4vw,32px) 50px; colo
 <div class="wrap">
 
   <div class="week">
+    <div class="week-head"><span class="week-date">23.12</span><span class="week-rule"></span></div>
+    <div class="entries">
+      <div class="entry">
+        <div class="eic">📊</div>
+        <div class="ebody">
+          <span class="etag">POWER BI</span>
+          <h2>עדכון דצמבר ב-Power BI: שמונה דברים שאפשר להפעיל כבר היום</h2>
+          <p>העדכון האחרון של השנה (הבא יוצא רק בפברואר) מביא בעיקר שיפורים קטנים לבניית דוחות. כל מה שברשימה כבר בגרסה הסופית, לא בתצוגה מקדימה:</p>
+          <ul>
+            <li>פינות מעוגלות או חתוכות לעמודות ולפסים – <span dir="ltr">Format › Bars/Columns › Shape</span></li>
+            <li>סה"כ במטריצה בצד שבוחרים: סיכום עמודות משמאל או מימין, סיכום שורות למעלה או למטה. הקורא רואה את השורה התחתונה בלי לגלול</li>
+            <li>כפתור מיון על טבלה: הקורא ממיין לפי כמה שדות בלי לגעת בדוח – <span dir="ltr">Format › General › Action buttons › Sort</span></li>
+            <li>כפתור סינון על כל ויזואל, לא רק טבלה. עובד גם כשחלונית המסננים מוסתרת</li>
+            <li>בחירת טווח בסלייסר ובחלונית המסננים: בוחרים ראשון, מחזיקים Shift ובוחרים אחרון</li>
+            <li>העברת דף בלי גרירה: קליק ימני על לשונית הדף ← Move</li>
+            <li>סגנון Large title בערכת הנושא קובע את כל כותרות הוויזואלים בדוח במקום אחד</li>
+            <li>רקע לתווית של קו ייחוס, כדי שתיקרא גם מעל הנתונים</li>
+          </ul>
+          <p><strong>חשוב לדייק:</strong> ויזואלים של R ו-Python יפסיקו לעבוד בדוחות שפורסמו במאי 2027. כדאי לבדוק כבר עכשיו אילו דוחות משתמשים בהם.</p>
+          <a class="media" href="corner/2026-12-23-power-bi-december-2026.png" target="_blank" rel="noopener"><img src="corner/2026-12-23-power-bi-december-2026.png" alt="אינפוגרפיקה: עדכון Power BI דצמבר 2026, שמונה יכולות" loading="lazy"></a>
+          <a class="lnk" href="https://community.fabric.microsoft.com/blog/fbc_pbiupdatesblog/power-bi-december-2026-feature-summary/5452242" target="_blank" rel="noopener">🔗 סיכום עדכון דצמבר 2026 ↗</a>
+        </div>
+      </div>
+      <div class="entry">
+        <div class="eic">🔤</div>
+        <div class="ebody">
+          <span class="etag">POWER BI</span>
+          <h2>למי שרוצה משהו מגניב: עמודה מחושבת שמשתנה לפי הצופה</h2>
+          <p>עמודה מחושבת יכולה עכשיו להיות מחושבת בזמן הצפייה, לפי מי שצופה. מגדירים בה <span dir="ltr">Properties › Expression Context › User Context</span>. למשל, שמות חודשים בשפה של הצופה:</p>
+          <pre dir="ltr"><code>Month Name = FORMAT ( DimDate[FirstOfMonth], "mmmm", USERCULTURE () )</code></pre>
+          <p><strong>זה הסוד:</strong> בלי User Context העמודה מחושבת פעם אחת ברענון ונשארת זהה לכולם.</p>
+          <a class="lnk" href="https://community.fabric.microsoft.com/blog/fbc_pbiupdatesblog/power-bi-december-2026-feature-summary/5452242" target="_blank" rel="noopener">🔗 סיכום עדכון דצמבר 2026 ↗</a>
+        </div>
+      </div>
+      <div class="entry cc">
+        <div class="eic">🧩</div>
+        <div class="ebody">
+          <span class="etag">CLAUDE</span>
+          <h2>רוצים ש-Claude ישאל אתכם שאלות לפני שהוא בונה?</h2>
+          <p>grill-me הוא סקיל, כלומר קובץ הוראות קצר שמלמד את Claude שיטת עבודה, מתוך מאגר פתוח ב-GitHub. מדביקים אותו בתחילת שיחה ומתארים רעיון, ו-Claude מראיין אתכם בסבבים: לכל שאלה הוא מציע תשובה, ואתם מאשרים או משנים. ככה הדשבורד, הנוהל או המצגת נבנים לפי מה שהחלטתם, ולא לפי הנחות שלו. מה המצב אצלנו: הדבקה בשיחה עובדת בכל חשבון בלי התקנה; העלאה כסקיל קבוע תלויה בהגדרות הארגון.</p>
+          <p>דוגמה מהרצה על "דשבורד פניות סטודנטים": השאלה הראשונה הייתה "מי מסתכל על הדשבורד הזה?", והתשובה שהוא הציע: "ראש היחידה, פעם בשבוע, כדי להחליט איפה להוסיף כוח אדם".</p>
+          <a class="lnk" href="https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md" target="_blank" rel="noopener">🔗 github.com/mattpocock/skills ↗</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="week">
     <div class="week-head"><span class="week-date">16.12</span><span class="week-rule"></span></div>
     <div class="entries">
       <div class="entry cc">
