@@ -58,7 +58,8 @@
     qvecs.set(q, null);
     // the meaning of the spell-corrected question: bge-m3 is thrown off by typos too
     fetch(worker + '/embed', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: HubSearch.correct(ix, q).text }) })
-      .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(r => { if (r.status === 503) semOn = false;   // AI down or out of quota: words only, stop asking
+        if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(({ v }) => { qvecs.set(q, Float32Array.from(v)); if (input.value.trim() === q) run(); })
       .catch(() => { qvecs.delete(q); });
   }

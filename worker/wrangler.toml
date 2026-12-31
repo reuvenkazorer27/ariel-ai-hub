@@ -11,6 +11,17 @@ binding = "AI"
 [vars]
 # where the Worker reads search-index.json and search-vectors.bin
 SITE_URL = "https://reuvenkazorer27.github.io/ariel-ai-hub/"# local runs read the local site instead: SITE_URL in .dev.vars
+# the backup model (src/llm.js), used only when Workers AI is out of its daily quota.
+# Any OpenAI-compatible provider. Turn on: fill these two, create the KV below, and
+#   npx wrangler secret put LLM_API_KEY      (the key is typed by its owner, never stored here)
+LLM_API_URL = "https://freemodel.in/v1"   # FreeModel, OpenAI-compatible (Ruby 1.1.2027)
+# LLM_API_MODEL = "model-name"            # set once the model list is read through /usage
+LLM_API_MONTHLY = "1000000"   # tokens a month; the Worker stops at 95%
+
+# budget counters and the answer cache (created 1.1.2027: npx wrangler kv namespace create USAGE)
+[[kv_namespaces]]
+binding = "USAGE"
+id = "5d3ef6c39725498a9d34cd64493e7e48"
 
 # 30 searches a minute per visitor address
 [[ratelimits]]

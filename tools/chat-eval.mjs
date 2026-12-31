@@ -38,6 +38,13 @@ const CASES = [
   ['הדוח לא עובד', 'CLARIFY'],
   ['עזרה עם דשבורד', 'CLARIFY'],
   ['מה זה Pull Request?', 'github-guide'],           // short but clear: no question back
+  // the question back names what is missing (1.1.2027): the need, or the thing
+  ['SkillSpector', 'NEED:skillspector'],              // a bare name: what is needed about it?
+  ['MCP', 'NEED:mcp-guide'],
+  ['לא עובד לי', 'TOOL'],                             // a need with no thing: which tool?
+  ['יש לי בעיה בהתקנה', 'TOOL'],
+  ['מה הנוהל?', 'TOOL:_proc1'],
+  ['SkillSpector לא עובד', 'skillspector'],           // both there: answer, no question back
   // typos: corrected, then answered
   ['סוכן אבתחה לפרויקט', 'security-agent|data-ai-corner'],   // the corner's 16.12 post is about the same agent
   ['מה זה skilspector', 'skillspector'],
@@ -45,7 +52,7 @@ const CASES = [
 ];
 const FOLLOW = [[['מה זה SkillSpector?', 'ואיך מריצים אותו?'], 'skillspector']];
 // a vague question, then the reader picks a page: the answer comes from that page only
-const PICK = [['איך מתקינים?', 'mcp-guide']];
+const PICK = [['איך מתקינים?', 'mcp-guide'], ['SkillSpector', 'skillspector', 'מה לבדוק כשמשהו לא עובד'], ['לא עובד לי', 'power-viz']];
 
 const body = (messages) => ({ messages, debug: false, drafts: process.argv.includes('--drafts'),
   ...(process.argv.includes('--no-check') ? { check: false } : {}), ...(arg('--model') ? { model: arg('--model') } : {}) });
@@ -61,6 +68,8 @@ async function judge(label, messages, want) {
   const ok = want === 'NONE' ? !j.found && !pages.length
     : want === 'GATE' ? !!j.gate
     : want === 'CLARIFY' ? !!j.clarify && (j.options || []).length >= 2
+    : want.startsWith('NEED:') ? j.clarify === 'need' && (j.options || []).length >= 2 && j.options.every(o => o.p === want.slice(5) && o.focus)
+    : want.startsWith('TOOL') ? j.clarify === 'tool' && (j.options || []).length >= 2 && (!want.slice(5) || j.options[0].p === want.slice(5))
     : want.startsWith('VER:') ? j.verified === want.slice(4)
     : j.found && !j.verified && (want.split('|').some(w => pages.includes(w))
         // a short keyword query may get a question back: fine when the right page is offered first
@@ -74,14 +83,14 @@ for (const [qs, want] of FOLLOW) {
   const first = await ask([{ role: 'user', content: qs[0] }]);
   await judge(qs.join(' ⟶ '), [{ role: 'user', content: qs[0] }, { role: 'assistant', content: first.answer }, { role: 'user', content: qs[1] }], want);
 }
-for (const [q, page] of PICK) {
+for (const [q, page, focus] of PICK) {
   const t = Date.now();
   const r = await fetch(URL + '/chat', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(key ? { 'X-Build-Key': key } : {}) },
-    body: JSON.stringify({ ...body([{ role: 'user', content: q }]), page }) });
+    body: JSON.stringify({ ...body([{ role: 'user', content: q }]), page, ...(focus ? { focus } : {}) }) });
   const j = { ...(await r.json()), ms: Date.now() - t }; n++; times.push(j.ms);
   const pages = (j.links || []).map(l => l.p), ok = j.found && pages.length && pages.every(p => p === page);
   if (ok) pass++;
-  console.log(`${ok ? 'ok  ' : 'MISS'} ${String(j.ms).padStart(5)}ms  ${q} ⟶ [${page}]  → ${pages.join(',') || '—'}`);
+  console.log(`${ok ? 'ok  ' : 'MISS'} ${String(j.ms).padStart(5)}ms  ${q} ⟶ [${page}${focus ? ' / ' + focus : ''}]  → ${pages.join(',') || '—'}`);
   console.log(`      ${String(j.answer).replace(/\n/g, ' ')}`);
 }
 times.sort((a, b) => a - b);

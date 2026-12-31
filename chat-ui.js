@@ -67,11 +67,22 @@
       const t = el('span'); t.append(el('b', null, o.title || o.p)); if (o.desc) t.append(el('small', null, o.desc));
       b.append(ic, t);
       b.addEventListener('click', () => {
-        a.querySelectorAll('.ch-opt').forEach(x => { x.disabled = true; if (x !== b) x.classList.add('off'); });
-        if (typeof track === 'function') track('chat/clarify/' + o.p, 'בחירת דף בצ\'אט: ' + (o.title || o.p));
+        a.querySelectorAll('.ch-opt, .ch-other').forEach(x => { x.disabled = true; if (x !== b) x.classList.add('off'); });
+        if (typeof track === 'function') track('chat/clarify/' + o.p + (o.focus ? '/need' : ''), 'בחירה בשאלה חוזרת: ' + (o.title || o.p));
         ask(null, o);
       });
       a.append(b);
+    }
+    if (j.other && (j.options || []).length) {   // none of these: write it in your own words
+      const o = el('button', 'ch-other', 'משהו אחר? כתבו במילים שלכם'); o.type = 'button';
+      o.addEventListener('click', () => {
+        a.querySelectorAll('.ch-opt').forEach(x => { x.disabled = true; x.classList.add('off'); });
+        o.disabled = true;
+        input.placeholder = j.clarify === 'need' ? 'מה בדיוק צריך? למשל: איך מריצים סריקה ראשונה' : 'באיזה כלי, ומה רוצים לעשות?';
+        input.focus();
+        if (typeof track === 'function') track('chat/clarify/other', 'בחירה: משהו אחר');
+      });
+      a.append(o);
     }
     for (const l of j.links || []) {
       const b = el('button', 'ch-link'); b.type = 'button';
@@ -99,8 +110,8 @@
     busy = true; send.disabled = true; btnNew.hidden = false;
     if (page) log.append(el('div', 'ch-q', page.title || page.p));
     else {
-      log.querySelectorAll('.ch-opt:not(:disabled)').forEach(x => { x.disabled = true; x.classList.add('off'); });   // a new question replaces an open choice
-      input.value = ''; log.append(el('div', 'ch-q', q)); msgs.push({ role: 'user', content: q });
+      log.querySelectorAll('.ch-opt:not(:disabled), .ch-other:not(:disabled)').forEach(x => { x.disabled = true; x.classList.add('off'); });   // a new question replaces an open choice
+      input.value = ''; input.placeholder = 'שאלה על האתר'; log.append(el('div', 'ch-q', q)); msgs.push({ role: 'user', content: q });
     }
     const wait = el('div', 'ch-wait'); wait.innerHTML = '<i></i><i></i><i></i>'; wait.append(el('span', null, 'מחפש באתר…'));
     log.append(wait); toEnd();
@@ -112,7 +123,7 @@
       if (!url) throw new Error('no worker');
       const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 30000);
       const r = await fetch(url + '/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: msgs.slice(-MAX_TURNS), ...(page ? { page: page.p } : {}) }), signal: ctl.signal });
+        body: JSON.stringify({ messages: msgs.slice(-MAX_TURNS), ...(page ? { page: page.p } : {}), ...(page && page.focus ? { focus: page.focus } : {}) }), signal: ctl.signal });
       clearTimeout(timer);
       if (r.status === 429) j = { answer: 'יותר מדי שאלות בדקה האחרונה. אפשר לנסות שוב עוד רגע.', links: [], found: false };
       else if (!r.ok) throw new Error('http ' + r.status);
@@ -121,6 +132,9 @@
       j = { answer: 'לא הצלחתי להגיע לשירות התשובות כרגע. אפשר לנסות שוב, או לחפש בחלון החיפוש (Ctrl+K).', links: [], found: false, failed: true };
     }
     wait.remove();
+    // where the answer came from, for the admin dashboard: never the question itself
+    const src = j.cached ? 'cache' : j.via || j.noModel || (j.verified ? 'verified' : j.clarify ? 'clarify' : j.gate ? 'gate' : j.found ? 'other' : 'none');
+    if (typeof track === 'function' && !j.failed) track('chat/src/' + src, 'מקור תשובה בצ\'אט: ' + src);
     log.append(renderAnswer(j)); toEnd();
     if (j.failed) { if (!page) msgs.pop(); }
     else if (!j.clarify) msgs.push({ role: 'assistant', content: j.answer || '' });

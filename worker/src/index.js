@@ -11,10 +11,15 @@
    The chat answers only from the site: the Worker itself finds the
    passages (words + meaning, the same engine as the search dialog),
    and the model must cite them. With nothing relevant on the site it
-   says so without calling the model. Questions are never logged or kept.
+   says so without calling the model. Questions are never logged; a written
+   answer is kept 7 days in KV under a hash of the question, never the text.
+   Who writes the answer (Workers AI, then the external API inside its monthly
+   budget) and how tokens are saved: llm.js.
+   POST /usage        the API budget and Workers AI state; X-Build-Key only.
    Author: Reuven Kazorer (ראובן קזורר)
    ============================================================ */
 import HubSearch from '../../search-engine.js';
+import { write, isQuota, cfIsDown, markCfDown, apiReady, budget, cacheKey, cacheGet, cachePut } from './llm.js';
 
 const EMBED = '@cf/baai/bge-m3';
 const CHAT_MODEL = '@cf/meta/llama-3.3-70b-instruct-fp8-fast';   // chosen by tools/chat-eval.mjs
@@ -55,7 +60,10 @@ export default {
     if (url.pathname === '/embed') {
       const q = String(body.q || '').trim();
       if (!q || q.length > MAX_Q) return json({ error: `q must be 1-${MAX_Q} characters` }, 400);
-      return json({ v: round((await env.AI.run(EMBED, { text: [q] })).data[0]) });
+      // Workers AI down or out of its daily quota: a JSON error, and the page searches by words only
+      if (await cfIsDown(env)) return json({ error: 'ai unavailable', quota: true }, 503);
+      try { return json({ v: round((await env.AI.run(EMBED, { text: [q] })).data[0]) }); }
+      catch (e) { if (isQuota(e)) await markCfDown(env, ctx); return json({ error: 'ai unavailable', quota: isQuota(e) }, 503); }
     }
 
     if (url.pathname === '/chat') {
@@ -65,7 +73,24 @@ export default {
         .map(m => ({ role: m.role, content: m.content.slice(0, MAX_MSG) }));
       if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return json({ error: 'last message must be from the user' }, 400);
       const model = isBuild && body.model ? String(body.model) : CHAT_MODEL;   // model override: tests only
-      return json(await chat(env, ctx, msgs, model, { debug: isBuild && !!body.debug, drafts: isBuild && !!body.drafts, check: isBuild && body.check !== undefined ? !!body.check : CLAIM_CHECK, page: typeof body.page === 'string' ? body.page.slice(0, 40) : '' }));
+      try { return json(await chat(env, ctx, msgs, model, { debug: isBuild && !!body.debug, drafts: isBuild && !!body.drafts, check: isBuild && body.check !== undefined ? !!body.check : CLAIM_CHECK, page: typeof body.page === 'string' ? body.page.slice(0, 40) : '', focus: typeof body.focus === 'string' ? body.focus.slice(0, 80) : '' })); }
+      catch (e) { return json({ error: 'chat failed', ...(isBuild ? { err: String(e).slice(0, 200) } : {}) }, 500); }
+    }
+
+    // the admin's view of the budget: build key only
+    if (url.pathname === '/usage') {
+      if (!isBuild) return json({ error: 'forbidden' }, 403);
+      const out = { cfDown: await cfIsDown(env), api: apiReady(env), url: env.LLM_API_URL || '', model: env.LLM_API_MODEL || '', key: !!env.LLM_API_KEY, kv: !!env.USAGE,
+        ...(env.USAGE && env.LLM_API_URL ? await budget(env) : {}) };
+      // {"models": true}: the model names the provider offers, read through the Worker with its key
+      if (body.models && env.LLM_API_URL && env.LLM_API_KEY) {
+        try {
+          const r = await fetch(String(env.LLM_API_URL).replace(/\/+$/, '') + '/models', { headers: { Authorization: 'Bearer ' + env.LLM_API_KEY } });
+          const j = await r.json().catch(() => ({}));
+          out.models = r.ok ? (j.data || []).map(m => m.id).slice(0, 300) : { status: r.status };
+        } catch (e) { out.models = { error: String(e).slice(0, 120) }; }
+      }
+      return json(out);
     }
 
     if (url.pathname === '/embed-batch') {
@@ -91,13 +116,16 @@ async function siteIndex(env) {
   const buf = await (await fetch(base + 'search-vectors.bin?v=' + data.hash, { cf: { cacheTtl: 3600 } })).arrayBuffer();
   const ix = HubSearch.attachVectors(HubSearch.build(data), buf);
   ix.verified = await loadVerified(env, base);
-  cached = { at: Date.now(), ix };
+  // the verified answers could not be embedded (AI down): keep the index a minute, not ten
+  cached = { at: ix.verified ? Date.now() : Date.now() - 9 * 60 * 1000, ix };
+  ix.verified = ix.verified || [];
   return ix;
 }
 
 /* ---- verified answers (chat-verified.json): a question that means the same as an
    approved one gets the approved answer as is, with no model in between ---- */
 const VERIFIED_COS = 0.84;
+let verifiedKey = '';
 // meaning alone is not enough: bge-m3 puts "מה זה SkillSpector?" at 0.88 from "איך מתקינים את
 // SkillSpector?" because of the shared name. Each entry's 'must' groups name the kind of
 // question, and the question must contain a form from every group (measured 31.12.2026).
@@ -107,8 +135,11 @@ async function loadVerified(env, base) {
   items = items.filter(it => it && it.answer && Array.isArray(it.q) && it.q.length);
   if (!items.length) return [];
   const texts = items.flatMap(it => it.q.map(String));
-  const vecs = (await env.AI.run(EMBED, { text: texts })).data;
+  let vecs;
+  try { vecs = (await env.AI.run(EMBED, { text: texts })).data; } catch { return null; }   // no AI now: no verified answers, try again soon
   let k = 0;
+  // a short fingerprint of the verified answers, for the answer cache's key
+  verifiedKey = items.map(it => [it.id, it.status, String(it.answer).length].join(':')).join('|');
   return items.map(it => ({ ...it, vecs: it.q.map(() => unit(vecs[k++])), keys: it.q.map(keyOf),
     must: (it.must || []).map(g => g.map(keyOf).filter(Boolean)).filter(g => g.length) }));
 }
@@ -141,6 +172,7 @@ function matchVerified(ix, text, qvec, drafts) {
 const HELP_REPLY = 'אפשר לשאול כאן כל שאלה על התוכן של Ariel AI Hub: מדריכים, כלים, נהלים ומפגשים, למשל "איך מתקינים Claude Code?" או "מה זה MCP?". התשובה נשענת רק על האתר, עם קישור לדף.';
 const THANKS_REPLY = 'בשמחה. אפשר לשאול עוד שאלה על האתר.';
 const TIMEOUT_REPLY = 'לקח לי יותר מדי זמן לנסח תשובה. אלה הדפים באתר שהכי קרובים לשאלה:';
+const QUOTA_REPLY = 'שירות התשובות הכתובות עמוס כרגע. אלה הדפים באתר שהכי קרובים לשאלה:';
 const DEADLINE_MS = 20000;
 const CLAIM_CHECK = false;   // second pass after LORE. Off: measured 31.12.2026 on Llama 3.3 70B it removed a correct, supported sentence and caught no invented one
 const CHECK_DEADLINE_MS = 6000;
@@ -157,7 +189,14 @@ function gate(text) {
   return null;
 }
 
-async function chat(env, ctx, msgs, model, { debug = false, drafts = false, check = CLAIM_CHECK, page = '' } = {}) {
+async function chat(env, ctx, msgs, model, { debug = false, drafts = false, check = CLAIM_CHECK, page = '', focus = '' } = {}) {
+  // the reader picked a need (a section) after "what do you need about X?": that section's
+  // heading joins the question, for the search and for the model
+  if (page && focus) {
+    msgs = msgs.slice();
+    const i = msgs.map(m => m.role).lastIndexOf('user');
+    msgs[i] = { role: 'user', content: msgs[i].content + ' — ' + focus };
+  }
   const users = msgs.filter(m => m.role === 'user').map(m => m.content);
   const last = users[users.length - 1];
   const fixed = gate(last);
@@ -170,9 +209,20 @@ async function chat(env, ctx, msgs, model, { debug = false, drafts = false, chec
   const lastQ = fix.text;
   const searched = fix.fixed.length ? { searched: lastQ } : {};
   const q = (last.length < 40 && users.length > 1 && !page ? HubSearch.correct(ix, users[users.length - 2]).text + ' ' : '') + lastQ;
-  const qvec = (await env.AI.run(EMBED, { text: [q.slice(0, MAX_Q * 2)] })).data[0];
-  const lastVec = q === lastQ ? qvec : (await env.AI.run(EMBED, { text: [lastQ.slice(0, MAX_Q * 2)] })).data[0];
-  if (!page) {
+  // without Workers AI (an outage, or the daily free quota spent) the chat still works:
+  // word search, the questions back, and the nearest pages instead of a written answer
+  // a single question asked before about the same site: the same answer, no model, no embedding
+  const cacheable = users.length === 1 && !debug && !drafts && model === CHAT_MODEL;
+  const ckey = cacheable ? await cacheKey([ix.data.hash, verifiedKey, HubSearch.norm(lastQ), page, focus]) : '';
+  const hit = await cacheGet(env, ckey);
+  if (hit) return { ...hit, cached: true };
+
+  let qvec, lastVec, aiDown = await cfIsDown(env);
+  if (!aiDown) try {
+    qvec = (await env.AI.run(EMBED, { text: [q.slice(0, MAX_Q * 2)] })).data[0];
+    lastVec = q === lastQ ? qvec : (await env.AI.run(EMBED, { text: [lastQ.slice(0, MAX_Q * 2)] })).data[0];
+  } catch (e) { aiDown = true; qvec = lastVec = undefined; if (isQuota(e)) await markCfDown(env, ctx); }
+  if (!page && lastVec) {
     const ver = matchVerified(ix, lastQ, lastVec, drafts);
     if (ver) return { ...ver, ...searched };
   }
@@ -186,7 +236,14 @@ async function chat(env, ctx, msgs, model, { debug = false, drafts = false, chec
   } else {
     // a broad question (few ideas, many pages, none ahead) gets a question back, not a guess
     const byPage = HubSearch.search(ix, q, { live: false, qvec, perPage: 1, limit: 6 }).filter(HubSearch.strong);
-    if (needsClarifying(byPage)) return clarify(byPage, searched, debug);
+    const intent = intentOf(lastQ);
+    const alone = q === lastQ;          // not a follow-up that leans on the question before it
+    // a need with no thing ("יש לי תקלה", "מה הנוהל?"): ask which tool, from the tools that fit
+    const which = alone && intent && noObject(lastQ, intent) && (intent.k !== 'install' || !needsClarifying(byPage)) && askTool(ix, intent, searched);
+    if (which) return which;
+    if (needsClarifying(byPage)) return clarify(ix, byPage, intent, lastQ, searched, debug);
+    const topic = alone && bareTopic(ix, lastQ, byPage, intent);
+    if (topic) return askNeed(ix, topic, lastQ, searched, debug);
     all = HubSearch.search(ix, q, { live: false, qvec, perPage: 3, limit: 9 });
     const strong = all.filter(HubSearch.strong);
     hits = strong.filter(h => !h.card || !strong.some(o => o.p === h.p && !o.card)).slice(0, 6);
@@ -226,14 +283,21 @@ async function chat(env, ctx, msgs, model, { debug = false, drafts = false, chec
     return out.slice(0, 3);
   };
 
-  let out;
-  try {
-    out = await withDeadline(env.AI.run(model, { messages: [{ role: 'system', content: system }, ...msgs], max_tokens: 700, temperature: 0.2 }), DEADLINE_MS);
-  } catch (e) {
-    return { answer: TIMEOUT_REPLY, links: linksFor(hits.slice(0, 2)), found: true, timeout: true, ...(debug ? { err: String(e).slice(0, 200) } : {}) };
-  }
-  let text = String(out.response ?? out.choices?.[0]?.message?.content ?? out.output_text ?? '').trim();
-  text = text.replace(/<think>[\s\S]*?<\/think>/g, '').trim();   // reasoning models
+  // the external API gets a shorter request: fewer, shorter passages and the last turns only
+  const shortSources = hits.slice(0, 4).map((h, k) => {
+    const page = h.page || {};
+    const where = page.title + (h.h && h.h !== page.title ? ' › ' + h.h : '');
+    return `[${k + 1}] ${where}\n${(h.card ? page.desc || h.t : h.t).slice(0, 500)}`;
+  }).join('\n\n');
+  const out = await write(env, ctx, {
+    full: { model, system, msgs },
+    short: { system: system.slice(0, system.indexOf('Sources:')) + 'Sources:\n' + shortSources, msgs: msgs.slice(-3) },
+    withDeadline, deadline: DEADLINE_MS,
+  });
+  if (out.text === null)
+    return { answer: out.reason === 'timeout' ? TIMEOUT_REPLY : QUOTA_REPLY, links: linksFor(hits.slice(0, 3)), found: true, noModel: out.reason, ...searched, ...extra };
+  const via = out.via;
+  let text = out.text.replace(/<think>[\s\S]*?<\/think>/g, '').trim();   // reasoning models
 
   // cited sources → links, in the order they were cited; none cited → the best matches
   const cited = [...new Set([...text.matchAll(/\[(\d+)\]/g)].map(m => +m[1]).filter(n => n >= 1 && n <= hits.length))];
@@ -247,11 +311,12 @@ async function chat(env, ctx, msgs, model, { debug = false, drafts = false, chec
   if (/^\W*NONE\W*$/i.test(clean) || (!cited.length && SAYS_NOTHING_FOUND.test(clean)))
     return { answer: NOT_FOUND, links: [], found: false, model, ...(debug ? { ...extra, raw: text.slice(0, 1200) } : {}) };
   let checked = clean, dropped = 0;
-  if (check) ({ text: checked, dropped } = await claimCheck(env, model, sources, clean));
+  if (check && via === 'cf') ({ text: checked, dropped } = await claimCheck(env, model, sources, clean));
   if (!checked) return { answer: NOT_FOUND, links: [], found: false, model, dropped, ...(debug ? { ...extra, raw: text.slice(0, 1200) } : {}) };
   const answer = guard(checked, hits, links);
-  return { answer, links, found: true, cited: cited.length, model, ...searched, ...(dropped ? { dropped } : {}), ...(answer !== checked ? { guarded: true } : {}),
-    ...(debug ? { ...extra, raw: text.slice(0, 1200) } : {}) };
+  const result = { answer, links, found: true, cited: cited.length, via, ...searched, ...(dropped ? { dropped } : {}), ...(answer !== checked ? { guarded: true } : {}) };
+  if (cacheable) cachePut(env, ctx, ckey, result);
+  return { ...result, model: via === 'api' ? env.LLM_API_MODEL : model, ...(debug ? { ...extra, raw: text.slice(0, 1200) } : {}) };
 }
 
 /* ---- the reply guard: the model's text may not contradict what the search found ----
@@ -322,8 +387,94 @@ function needsClarifying(byPage) {
   const [a, b] = byPage;
   return (a.nq || 9) <= 2 && b.score > 0 && a.score / b.score < CLARIFY_RATIO;
 }
-function clarify(byPage, searched, debug) {
-  const options = byPage.slice(0, 3).map(h => ({ p: h.p, title: (h.page || {}).title, desc: (h.page || {}).desc, tag: (h.page || {}).tag }));
-  return { answer: 'השאלה רחבה, ויש עליה כמה דפים באתר. על איזה מהם לענות? אפשר גם לנסח את השאלה מחדש.', clarify: true, options, links: [], found: true, ...searched,
+/* A question back should name what is missing, not just list pages.
+   Three cases, all without a model call:
+   - the thing is missing ("איך מתקינים?", several pages fit): ask which tool, phrased by the
+     need in the question, and show for each page the section that fits;
+   - the need is missing (a bare name, "SkillSpector"): say in one line what it is and ask
+     what is needed about it, with the page's own sections as the answers;
+   - both are vague and nothing matched ("לא עובד לי"): ask which tool, from the tools that
+     fit the need (install guides for an install or a problem). */
+const INTENTS = [
+  ['problem', /(לא עובד|לא מצליח|לא נפתח|תקל|שגיא|בעיה|נכשל|נתקע|קורס|error|fail)/i, 'באיזה כלי יש את התקלה?'],
+  ['install', /(מתקינ|להתקין|התקנ|מתקין|להוריד|הורדה|install|setup|להגדיר|הגדרה)/i, 'מה רוצים להתקין?'],
+  ['use', /(משתמשים|להשתמש|שימוש|להפעיל|מפעילים|לעבוד עם|עובדים עם|use|run)/i, 'באיזה כלי מדובר?'],
+  ['rule', /(נוהל|נהלים|חובה|חייבים|מה נדרש|מה צריך להכין)/i, 'על איזה נוהל מדובר?'],
+  ['what', /(מה זה|מה הם|מה הוא|מה היא|למה צריך|למה זה|what is)/i, 'על איזה כלי או דף מדובר?'],
+];
+function intentOf(text) {
+  for (const [k, re, ask] of INTENTS) if (re.test(text)) return { k, ask };
+  return null;
+}
+const QWORD = /(^|\s)(איך|מה|למה|מתי|איפה|כמה|האם|מי|איזה|אילו|אפשר|how|what|why|where|which|can)(\s|$)/i;
+// the sections a reader usually wants from a guide, in this order
+const NEED_HEADS = [
+  ['להתקין', /התקנ|מסלול|דרישות|הורד|לפני שמתחילים/],
+  ['להשתמש', /הראשונ|שימוש|איך עובד|הפעל|חיבור|עבודה עם|איך קוראים/],
+  ['לפתור תקלה', /לא עובד|תקל|בעיות|שגיא|פתרון/],
+  ['להבין מה זה', /למה|מה זה|מה הוא|על מה/],
+];
+
+// the words that carry no thing: what is left of "יש לי תקלה" once the need is taken out
+const FILLER = new Set(['יש', 'לי', 'לנו', 'לך', 'זה', 'את', 'עם', 'של', 'על', 'שוב', 'משהו', 'כל', 'הזה', 'פה', 'כאן', 'עכשיו', 'רק',
+  'איך', 'מה', 'למה', 'מתי', 'איפה', 'האם', 'אפשר', 'צריך', 'רוצה', 'רוצים', 'אני', 'אנחנו', 'בבקשה', 'עזרה', 'help', 'my', 'the', 'it', 'is', 'a']);
+function noObject(text, intent) {
+  let rest = text;
+  for (const [, re] of INTENTS) rest = rest.replace(new RegExp(re.source, 'gi'), ' ');   // "בעיה בהתקנה" is two needs, no thing
+  rest = rest.replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/)
+    .filter(w => w.length > 1 && !FILLER.has(w.toLowerCase()) && !/^[והבלמשכ]?(לא|ה?נוהל|נהלים|העבודה|ה?תקלה)$/.test(w));
+  return rest.length === 0;
+}
+function optionSub(h, intent) {
+  const page = h.page || {};
+  // the matching section shows only when the question named a need; for a bare topic it is noise
+  return !intent || h.card || !h.h || h.h === page.title ? page.desc : h.h;
+}
+function clarify(ix, byPage, intent, text, searched, debug) {
+  const options = byPage.slice(0, 3).map(h => ({ p: h.p, title: (h.page || {}).title, desc: optionSub(h, intent), tag: (h.page || {}).tag }));
+  const bare = !intent && !QWORD.test(text) && HubSearch.tokens(text).length <= 3;
+  const topic = text.replace(/[?!.,]+/g, ' ').split(/\s+/).filter(w => w && !FILLER.has(w.toLowerCase())).join(' ');
+  const ask = intent ? intent.ask : bare && topic ? `יש באתר כמה דפים על ${topic}. מה מחפשים?` : 'יש על זה כמה דפים באתר. למה הכוונה?';
+  return { answer: ask, clarify: 'tool', options, other: true, links: [], found: true, ...searched,
     ...(debug ? { why: byPage.map(h => [h.p, +h.score.toFixed(4), h.nq, +(h.cos || 0).toFixed(3)]) } : {}) };
+}
+// a bare name: one page clearly ahead, at most 2 ideas, no need and no question word
+function bareTopic(ix, text, byPage, intent) {
+  if (intent || QWORD.test(text) || !byPage.length) return null;
+  if (HubSearch.tokens(text).length > 3) return null;
+  const [a, b] = byPage;
+  if ((a.nq || 9) > 2 || (b && b.score > 0 && a.score / b.score < CLARIFY_RATIO)) return null;
+  return needsOf(ix, a.p).length >= 2 ? a : null;
+}
+function needsOf(ix, p) {
+  const title = (ix.data.pages[p] || {}).title;
+  const heads = [...new Set(ix.docs.filter(d => d.p === p && !d.card && d.h && d.h !== title).map(d => d.h))];
+  const out = [];
+  for (const [label, re] of NEED_HEADS) {
+    const h = heads.find(x => re.test(x) && !out.some(o => o.h === x));
+    if (h) out.push({ label, h });
+  }
+  // a page with other kinds of sections (a catalog, a deck): its first sections
+  for (const h of heads) { if (out.length >= 3) break; if (!out.some(o => o.h === h)) out.push({ label: h, h }); }
+  return out.slice(0, 4);
+}
+function askNeed(ix, hit, text, searched, debug) {
+  const page = hit.page || {};
+  const options = needsOf(ix, hit.p).map(o => ({ p: hit.p, title: o.label, desc: o.label === o.h ? '' : o.h, focus: o.h }));
+  return { answer: `${page.title}: ${page.desc}\nמה צריך לגבי ${text.replace(/[?!.\s]+$/, '')}?`, clarify: 'need', options, other: true, links: [], found: true, ...searched,
+    ...(debug ? { why: [[hit.p, +hit.score.toFixed(4), hit.nq, +(hit.cos || 0).toFixed(3)]] } : {}) };
+}
+function askTool(ix, intent, searched) {
+  const pages = Object.entries(ix.data.pages);
+  const fit = intent.k === 'install' || intent.k === 'problem' ? ([, v]) => /התקנה/.test(v.tag || '')
+    : intent.k === 'rule' ? ([p]) => p.startsWith('_proc')
+    : ([p, v]) => !p.startsWith('_proc') && !/ארכיון|מצגת|צ׳קליסט/.test(v.tag || '');
+  // under each tool, the section that answers this need when it has one
+  const label = { install: 'להתקין', problem: 'לפתור תקלה', use: 'להשתמש', what: 'להבין מה זה' }[intent.k];
+  const options = pages.filter(fit).slice(0, 6).map(([p, v]) => {
+    const sec = label && needsOf(ix, p).find(o => o.label === label);
+    return { p, title: v.title, desc: sec ? sec.h : v.desc, tag: v.tag };
+  });
+  if (!options.length) return null;
+  return { answer: intent.ask, clarify: 'tool', options, other: true, links: [], found: true, ...searched };
 }
