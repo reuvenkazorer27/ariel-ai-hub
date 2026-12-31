@@ -1,0 +1,59 @@
+{
+  "about": "Verified answers for the site chat. A question that is close in meaning to one of an entry's questions (cosine 0.84 or more) AND contains a word from every group in 'must' (the kind of question: install, what is) gets that entry's answer as is, without the model. Only entries with status 'approved' are served; 'draft' entries are served to tests only. Approve: set status to approved, by and date. Every page in links must exist in the search index (the pre-push hook checks). Author: Reuven Kazorer (ראובן קזורר).",
+  "items": [
+    {
+      "id": "skillspector-install",
+      "status": "draft",
+      "q": [
+        "איך מתקינים את SkillSpector?",
+        "התקנה של SkillSpector ב-Windows",
+        "איך להתקין את סורק הסקילים של NVIDIA"
+      ],
+      "must": [
+        [
+          "התקנ",
+          "להתקין",
+          "מתקינ",
+          "מתקין",
+          "install"
+        ]
+      ],
+      "answer": "הדרך שמתאימה כמעט לכולם היא עם uv: פותחים PowerShell רגיל (לא כמנהל), מתקינים את uv, פותחים חלון חדש ומריצים uv tool install --python 3.13 \"skillspector[mcp]\". חשוב לבחור Python 3.13, כי ב-3.14 ההתקנה נכשלת. בסוף בודקים עם skillspector --version.",
+      "links": [
+        {
+          "p": "skillspector",
+          "h": "מסלול א׳ · התקנה עם uv"
+        }
+      ],
+      "by": "",
+      "date": ""
+    },
+    {
+      "id": "what-is-mcp",
+      "status": "draft",
+      "q": [
+        "מה זה MCP?",
+        "מה זה שרת MCP",
+        "למה צריך MCP ל-Power BI"
+      ],
+      "must": [
+        [
+          "מה זה",
+          "מהו",
+          "מה הוא",
+          "תסביר",
+          "הסבר",
+          "להסביר"
+        ]
+      ],
+      "answer": "באתר, MCP הוא השרת שמחבר את Claude ל-Power BI Desktop, כדי ש-Claude יוכל לקרוא ולשנות את המודל בקובץ פתוח. מתקינים אותו פעם אחת לפי המדריך, בלי הרשאות אדמין ובלי Node.js, ואז מבקשים מ-Claude להתחבר.",
+      "links": [
+        {
+          "p": "mcp-guide"
+        }
+      ],
+      "by": "",
+      "date": ""
+    }
+  ]
+}

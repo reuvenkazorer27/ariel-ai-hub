@@ -1,0 +1,48 @@
+#!/bin/sh
+# Ariel AI Hub — runs before every push (= every publish to GitHub Pages).
+#  1. Is search-index.json built from the pages as they are now?  (a second)
+#     If not: rebuild it (about two minutes), commit it, and stop the push,
+#     so the next push carries the fresh index.
+#     The rebuild also embeds new or changed chunks through the hub-search
+#     Worker (search-config.json), with the build key in ~/.hub-search-key.
+#  2. The search test set must still pass (tools/search-eval.mjs).
+#  3. search-config.json must point at the deployed Worker, not a local one.
+# Turned on once per clone:  git config core.hooksPath tools/hooks
+# Author: Reuven Kazorer (ראובן קזורר)
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+export PYTHONIOENCODING=utf-8
+
+if grep -Eq 'localhost|127\.0\.0\.1' search-config.json; then
+  echo "pre-push: search-config.json מצביע על Worker מקומי. שימו בו את כתובת ה-Worker הפרוס ודחפו שוב."
+  exit 1
+fi
+
+if ! python tools/build_search_index.py --check >/dev/null 2>&1; then
+  echo "pre-push: הדפים השתנו מאז שנבנה אינדקס החיפוש. בונה אותו מחדש (כשתי דקות)..."
+  python tools/build_search_index.py || { echo "pre-push: בניית האינדקס נכשלה. הפרסום נעצר."; exit 1; }
+  node tools/search-eval.mjs || { echo "pre-push: בדיקת החיפוש נכשלה אחרי הבנייה. הפרסום נעצר."; exit 1; }
+  git add search-index.json search-vectors.bin tools/eval-query-vectors.json
+  git commit -q -m "עדכון אינדקס החיפוש" -- search-index.json search-vectors.bin tools/eval-query-vectors.json
+  echo ""
+  echo "pre-push: אינדקס החיפוש עודכן ונוסף כ-commit. הריצו את ה-push שוב כדי לפרסם גם אותו."
+  exit 1
+fi
+
+if [ -n "$(git status --porcelain -- search-index.json search-vectors.bin tools/eval-query-vectors.json)" ]; then
+  echo "pre-push: קובצי החיפוש השתנו ולא נכנסו ל-commit (search-index.json / search-vectors.bin). הוסיפו ל-commit ודחפו שוב."
+  exit 1
+fi
+
+# the chat's verified answers must still point at pages that exist
+python tools/build_search_index.py --check-verified || { echo "pre-push: יש תשובה מאומתת שמפנה לדף או לכותרת שכבר לא קיימים. מתקנים את chat-verified.json ומפרסמים שוב."; exit 1; }
+
+node tools/search-eval.mjs >/tmp/hub-search-eval.txt 2>&1
+status=$?
+if [ $status -ne 0 ]; then
+  cat /tmp/hub-search-eval.txt
+  echo "pre-push: בדיקת החיפוש נכשלה (למעלה: מה לא נמצא). הפרסום נעצר."
+  exit 1
+fi
+echo "pre-push: אינדקס החיפוש עדכני והבדיקה עברה ($(tail -n 1 /tmp/hub-search-eval.txt | grep -o 'hit@3 [0-9/]*' || echo ok))."
+exit 0

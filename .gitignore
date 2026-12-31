@@ -1,2 +1,7 @@
 .DS_Store
 Thumbs.db
+
+# search worker: local secrets and wrangler state
+worker/.dev.vars
+worker/.wrangler/
+worker/node_modules/

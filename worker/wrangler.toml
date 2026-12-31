@@ -1,0 +1,22 @@
+# Ariel AI Hub — search and chat Worker. Deploy: npx wrangler deploy (from this folder)
+# Build key for the index build: npx wrangler secret put BUILD_KEY
+name = "hub-search"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[ai]
+binding = "AI"
+
+[vars]
+# where the Worker reads search-index.json and search-vectors.bin
+SITE_URL = "https://reuvenkazorer27.github.io/ariel-ai-hub/"# local runs read the local site instead: SITE_URL in .dev.vars
+
+# 30 searches a minute per visitor address
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "1001"
+simple = { limit = 30, period = 60 }
+
+[observability]
+enabled = false

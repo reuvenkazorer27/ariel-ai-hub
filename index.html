@@ -340,6 +340,147 @@ main{display:flex; flex-direction:column; min-width:0; min-height:0; height:100%
   border-radius:6px; padding:1px 7px; font-size:12.8px; font-weight:600; white-space:nowrap;
 }
 
+/* ------------------------------ site search ------------------------------ */
+/* rail field: sits on the dark mass, reads as an input, opens the dialog */
+.sx-field{
+  all:unset; box-sizing:border-box; cursor:pointer; display:flex; align-items:center; gap:9px;
+  margin-top:18px; min-height:40px; padding:0 12px; border-radius:var(--r-ctl);
+  background:rgba(255,255,255,.07); border:1px solid var(--d-line); color:var(--d-body); font-size:14px;
+  transition:background .16s var(--ease), border-color .16s var(--ease);
+}
+.sx-field span{flex:1}
+.sx-field:hover{background:rgba(255,255,255,.11); border-color:rgba(255,255,255,.24); color:#fff}
+.sx-field:focus-visible{outline:2px solid #A5ABFF; outline-offset:2px}
+.sx-field kbd{font-family:var(--font-mono); font-size:11px; color:var(--d-dim); border:1px solid var(--d-line);
+  border-radius:6px; padding:1px 6px; direction:ltr}
+.mobile-topbar .sx-mob{margin-inline-start:auto}
+
+/* dialog */
+.sx{padding:0; border:0; background:transparent; width:min(700px, calc(100vw - 24px)); max-height:none;
+  margin:10vh auto auto; overflow:visible}
+.sx::backdrop{background:rgba(23,21,67,.42); backdrop-filter:blur(2px)}
+.sx-panel{background:var(--surface); border:1px solid var(--line); border-radius:var(--r-card);
+  box-shadow:0 24px 60px -18px rgba(23,21,67,.45); display:flex; flex-direction:column; max-height:76vh; overflow:hidden}
+.sx[open] .sx-panel{animation:sxIn var(--dur-expo) var(--out-expo)}
+@keyframes sxIn{from{opacity:0; transform:translateY(-8px) scale(.985)}}
+.sx-bar{display:flex; align-items:center; gap:10px; padding:14px 16px; border-bottom:1px solid var(--line); color:var(--muted)}
+.sx-bar input{flex:1; min-width:0; border:0; outline:0; background:transparent; font:500 17px/1.4 var(--font-ui); color:var(--ink)}
+.sx-bar input::placeholder{color:var(--muted)}
+.sx-bar input::-webkit-search-cancel-button{display:none}
+.sx-close{all:unset; cursor:pointer; border-radius:8px}
+.sx-close .sx-x{display:none}
+.sx-close svg.sx-x{display:none}
+@media (max-width:640px){ .sx-close svg.sx-x{display:block} }
+.sx-close:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.sx kbd{font-family:var(--font-mono); font-size:11px; color:var(--body); background:var(--surface-2);
+  border:1px solid var(--line); border-bottom-width:2px; border-radius:6px; padding:1px 6px; direction:ltr; display:inline-block}
+.sx-status{padding:10px 18px 4px; font-size:13px; color:var(--muted); display:flex; flex-wrap:wrap; align-items:center; gap:6px; min-height:22px}
+.sx-status b{color:var(--ink)}
+.sx-try{font-weight:600; color:var(--body)}
+.sx-chip{all:unset; cursor:pointer; font-size:13px; color:var(--accent-strong); background:var(--accent-soft);
+  border:1px solid var(--accent-line); border-radius:var(--r-pill); padding:3px 11px}
+.sx-chip:hover{background:#E0E7FF}
+.sx-chip:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.sx-list{list-style:none; margin:0; padding:6px 8px 8px; overflow-y:auto; flex:1}
+.sx-item{display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:start; gap:12px;
+  padding:10px 10px; border-radius:var(--r-ctl); cursor:pointer}
+.sx-item[aria-selected="true"]{background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--accent-line)}
+.sx-ic{width:32px; height:32px; border-radius:10px; display:grid; place-items:center;
+  background:var(--surface-2); border:1px solid var(--line); color:var(--accent)}
+.sx-item[aria-selected="true"] .sx-ic{background:var(--surface); border-color:var(--accent-line)}
+.sx-body{display:flex; flex-direction:column; gap:2px; min-width:0}
+.sx-title{font-family:var(--font-display); font-weight:600; font-size:15px; color:var(--ink); line-height:1.4}
+.sx-desc{font-size:13.5px; color:var(--body); line-height:1.55; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+.sx-tag{font-size:11.5px; color:var(--body); background:var(--surface-2); border:1px solid var(--line);
+  border-radius:var(--r-pill); padding:2px 9px; white-space:nowrap; margin-top:4px}
+.sx-foot{display:flex; flex-wrap:wrap; gap:6px 18px; padding:10px 18px; border-top:1px solid var(--line);
+  font-size:12px; color:var(--muted); background:var(--surface-2)}
+.sx-foot span{display:inline-flex; align-items:center; gap:4px}
+.sx-foot span:last-child{margin-inline-start:auto}
+#procList > li.sx-flash{animation:sxFlash 2.4s var(--ease)}
+@keyframes sxFlash{0%,40%{box-shadow:0 0 0 3px var(--accent-wash)}}
+@media (max-width:640px){
+  .sx{width:100vw; margin:0; max-width:100vw}
+  .sx-panel{border-radius:0; border:0; height:100dvh; max-height:100dvh}
+  .sx-tag, .sx-foot{display:none}
+  .sx-bar input{font-size:16px}
+  .sx-close kbd{display:none} .sx-close .sx-x{display:block; color:var(--body)}
+}
+@media (prefers-reduced-motion:reduce){ .sx[open] .sx-panel, #procList > li.sx-flash{animation:none} }
+
+/* ============ site chat (direction ג: #17 iris-assistant in the Hub's own dark mass) ============
+   Answers come only from the site, through the hub-search Worker. Author: Reuven Kazorer (ראובן קזורר) */
+.ch-ring{padding:1.2px; background:linear-gradient(90deg,#A5ABFF,#4F46E5,#211d5c,#A5ABFF)}
+.ch-pill{position:fixed; inset-inline-end:20px; bottom:20px; z-index:30; height:52px; border:0; border-radius:var(--r-pill); cursor:pointer;
+  box-shadow:0 12px 28px -14px rgba(23,21,67,.7); transition:transform .16s var(--out-expo), opacity .16s}
+.ch-pill > span{height:100%; border-radius:var(--r-pill); background:var(--ink-950); color:var(--d-title); display:flex; align-items:center; gap:8px;
+  padding:0 18px; font:600 15px/1 var(--font-display)}
+.ch-pill:hover{transform:translateY(-1px)}
+.ch-pill:active{transform:scale(.97)}
+.ch-pill:focus-visible{outline:2px solid var(--accent); outline-offset:3px}
+.ch-pill[aria-expanded="true"]{opacity:0; pointer-events:none}
+.ch{position:fixed; inset-inline-end:20px; bottom:20px; z-index:35; width:min(392px, calc(100vw - 40px)); height:min(600px, calc(100dvh - 40px));
+  display:flex; flex-direction:column; border-radius:var(--r-card); background:var(--brand-gradient); color:var(--d-title);
+  box-shadow:0 24px 60px -24px rgba(23,21,67,.75); transform-origin:bottom left}
+[dir=rtl] .ch{transform-origin:bottom left}
+.ch[hidden]{display:none}
+.ch.in{animation:chIn .32s var(--out-expo)}
+@keyframes chIn{from{opacity:0; transform:translateY(10px) scale(.98)}}
+.ch-head{display:flex; align-items:flex-start; gap:6px; padding:16px 18px 10px}
+.ch-head > div{flex:1; min-width:0}
+.ch-head b{display:block; font:600 16.5px/1.3 var(--font-display); color:var(--d-title)}
+.ch-head span{display:block; font-size:13px; line-height:1.45; color:var(--d-body); margin-top:2px}
+.ch-ico{all:unset; cursor:pointer; width:34px; height:34px; border-radius:10px; display:grid; place-items:center; color:var(--d-body); flex:none}
+.ch-ico:hover{background:rgba(255,255,255,.1); color:#fff}
+.ch-ico:focus-visible{outline:2px solid var(--d-accent); outline-offset:1px}
+.ch-ico[hidden]{display:none}
+.ch-log{flex:1; overflow-y:auto; padding:6px 18px 12px; display:flex; flex-direction:column; gap:12px; overscroll-behavior:contain;
+  scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.25) transparent}
+.ch-q{align-self:flex-start; max-width:88%; background:rgba(255,255,255,.11); color:var(--d-title); padding:9px 13px; border-radius:14px;
+  font-size:15px; line-height:1.5; overflow-wrap:anywhere}
+.ch-a{display:flex; flex-direction:column; gap:9px}
+.ch-a p{margin:0; font-size:15.5px; line-height:1.65; color:var(--d-title); overflow-wrap:anywhere}
+.ch-a.dim p{color:var(--d-body)}
+.ch-ver{display:inline-flex; align-items:center; gap:5px; font-size:12.5px; font-weight:600; color:#7FE0B5}
+.ch-ver svg{width:15px; height:15px}
+.ch-link{all:unset; box-sizing:border-box; cursor:pointer; display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border-radius:12px;
+  background:rgba(255,255,255,.07); border:1px solid var(--d-line); transition:background .15s, border-color .15s}
+.ch-link:hover{background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.26)}
+.ch-link:focus-visible{outline:2px solid var(--d-accent); outline-offset:1px}
+.ch-link .ic{flex:none; width:32px; height:32px; border-radius:10px; background:rgba(165,171,255,.16); color:var(--d-accent); display:grid; place-items:center}
+.ch-link .ic svg{width:17px; height:17px}
+.ch-link b{display:block; font:600 14.5px/1.35 var(--font-ui); color:var(--d-title)}
+.ch-link small{display:block; font-size:13px; line-height:1.45; color:var(--d-body); margin-top:2px}
+.ch-wait{display:flex; align-items:center; gap:8px; font-size:14px; color:var(--d-body)}
+.ch-wait i{width:6px; height:6px; border-radius:50%; background:var(--d-accent); animation:chDot 1s var(--ease) infinite}
+.ch-wait i:nth-child(2){animation-delay:.15s} .ch-wait i:nth-child(3){animation-delay:.3s}
+@keyframes chDot{50%{opacity:.25; transform:translateY(-2px)}}
+.ch-chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:4px}
+.ch-chip{all:unset; cursor:pointer; font-size:14px; line-height:1.3; color:var(--d-title); padding:8px 12px; border-radius:var(--r-pill); border:1px solid var(--d-line); background:rgba(255,255,255,.06)}
+.ch-chip:hover{background:rgba(255,255,255,.12)}
+.ch-chip:focus-visible{outline:2px solid var(--d-accent); outline-offset:1px}
+.ch-comp{margin:4px 14px 8px; border-radius:15px}
+.ch-comp form{display:flex; align-items:center; gap:8px; background:#1b1850; border-radius:14px; padding:7px; padding-inline-start:14px}
+.ch-comp input{flex:1; min-width:0; border:0; outline:0; background:transparent; color:var(--d-title); font:500 15.5px/1.4 var(--font-ui); padding:6px 0}
+.ch-comp input::placeholder{color:var(--d-dim)}
+.ch-send{all:unset; cursor:pointer; flex:none; width:38px; height:38px; border-radius:11px; background:#fff; color:var(--ink-950); display:grid; place-items:center}
+.ch-send svg{width:18px; height:18px}
+[dir=rtl] .ch-send svg{transform:scaleX(-1)}
+.ch-send:disabled{opacity:.45; cursor:default}
+.ch-send:focus-visible{outline:2px solid var(--d-accent); outline-offset:2px}
+.ch-note{margin:0 18px 12px; font-size:12px; line-height:1.45; color:var(--d-body)}   /* d-dim is 3.4:1 at the light end of the gradient */
+.ch svg{fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round}
+@media (max-width:640px){
+  .ch-pill{inset-inline-end:14px; bottom:14px; height:48px}
+  .ch-pill > span{padding:0 15px; font-size:14.5px}
+  .ch{inset:0; width:auto; height:100dvh; border-radius:0}
+  .ch-head{padding-top:max(14px, env(safe-area-inset-top))}
+  .ch-note{margin-bottom:max(12px, env(safe-area-inset-bottom))}
+  .ch-comp input{font-size:16px}   /* no zoom on focus in iOS */
+}
+@media (prefers-reduced-motion:reduce){ .ch.in, .ch-wait i{animation:none} .ch-pill{transition:none} }
+
+
 /* ------------------------------ footer ------------------------------ */
 .foot{border-top:1px solid var(--line); background:var(--paper); font-size:13px; color:var(--muted)}
 .foot .wrap{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; padding-block:22px}
@@ -394,6 +535,10 @@ iframe{border:0; width:100%; flex:1; min-height:0; background:var(--surface)}
       <button class="drawer-close" id="drawerClose" aria-label="סגור תפריט"><i data-lucide="x" style="width:18px;height:18px"></i></button>
     </div>
 
+    <button type="button" class="sx-field" data-open-search aria-label="חיפוש באתר (Ctrl+K)">
+      <i data-lucide="search" style="width:15px;height:15px"></i><span>חיפוש באתר</span><kbd>Ctrl K</kbd>
+    </button>
+
     <!-- grouped by job: built from `groups` below, so the rail and the home grid never drift apart -->
     <nav class="tools" id="nav" aria-label="ניווט באתר"></nav>
 
@@ -404,6 +549,7 @@ iframe{border:0; width:100%; flex:1; min-height:0; background:var(--surface)}
     <div class="mobile-topbar">
       <button class="hamburger" id="hamburgerOpen" aria-label="פתח תפריט"><i data-lucide="menu" style="width:19px;height:19px"></i></button>
       <b>Ariel AI Hub</b>
+      <button class="hamburger sx-mob" data-open-search aria-label="חיפוש באתר"><i data-lucide="search" style="width:19px;height:19px"></i></button>
     </div>
 
     <!-- ============================ dashboard ============================ -->
@@ -472,6 +618,7 @@ iframe{border:0; width:100%; flex:1; min-height:0; background:var(--surface)}
       <footer class="foot">
         <div class="wrap">
           <span>Ariel AI Hub · כלים ומדריכים ליחידה</span>
+          <span>כל הזכויות שמורות לראובן קזורר</span>
         </div>
       </footer>
     </div>
@@ -489,6 +636,39 @@ iframe{border:0; width:100%; flex:1; min-height:0; background:var(--surface)}
     </div>
   </main>
 </div>
+
+<!-- ============================ site chat ============================ -->
+<button type="button" class="ch-pill ch-ring" id="chOpen" aria-controls="ch" aria-expanded="false">
+  <span><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>שאלו את ה-Hub</span>
+</button>
+<section class="ch" id="ch" role="dialog" aria-modal="false" aria-labelledby="chTitle" hidden>
+  <div class="ch-head">
+    <div><b id="chTitle">שאלו את ה-Hub</b><span>תשובות רק מתוך האתר, עם קישור לדף</span></div>
+    <button type="button" class="ch-ico" id="chNew" aria-label="שיחה חדשה" title="שיחה חדשה" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+    <button type="button" class="ch-ico" id="chClose" aria-label="סגירת הצ'אט"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="ch-log" id="chLog" aria-live="polite"></div>
+  <div class="ch-comp ch-ring">
+    <form id="chForm"><input id="chInput" type="text" maxlength="600" autocomplete="off" placeholder="שאלה על האתר" aria-label="שאלה על האתר">
+      <button type="submit" class="ch-send" id="chSend" aria-label="שליחה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></form>
+  </div>
+  <p class="ch-note">השאלות לא נשמרות. התשובה נכתבת על ידי מודל שפה מתוך דפי האתר, ולכן כדאי לבדוק בדף עצמו.</p>
+</section>
+
+<!-- ============================ site search ============================ -->
+<dialog class="sx" id="sx" aria-label="חיפוש באתר">
+  <div class="sx-panel">
+    <div class="sx-bar">
+      <i data-lucide="search" style="width:18px;height:18px"></i>
+      <input id="sxInput" type="search" placeholder="מה מחפשים? למשל: התקנת MCP, סוכן אבטחה, Pull Request"
+             autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="sxList" aria-autocomplete="list">
+      <button type="button" class="sx-close" id="sxClose" aria-label="סגירת החיפוש"><kbd>Esc</kbd><i class="sx-x" data-lucide="x" style="width:20px;height:20px"></i></button>
+    </div>
+    <div class="sx-status" id="sxStatus" aria-live="polite"></div>
+    <ul class="sx-list" id="sxList" role="listbox" aria-label="תוצאות החיפוש"></ul>
+    <div class="sx-foot"><span><kbd>↑</kbd><kbd>↓</kbd> בחירה</span><span><kbd>Enter</kbd> פתיחה</span><span>מחפש בכל המדריכים, בפינת DATA&amp;AI ובנהלים</span></div>
+  </div>
+</dialog>
 
 <script>
 /* ---- tool registry. rail order preserved from the previous build. ---- */
@@ -636,7 +816,7 @@ document.addEventListener('click', e => {
 });
 
 /* ---- routing between dashboard and framed tool ---- */
-function openTool(t){
+function openTool(t, target){
   // external guide: its own site, never framed. Same event path as before so the admin count continues.
   if (t.href) {
     track('external/' + t.id + '-guide', t.title + ' (חיצוני)');
@@ -649,8 +829,12 @@ function openTool(t){
   document.getElementById('frame-view').classList.add('on');
   // a fresh copy on every open: tools are framed, so a normal refresh of the hub
   // does not reload them, and a cached guide would hide new content
-  const fresh = t.src + '?v=' + Date.now();
-  document.getElementById('frame').src = fresh;
+  // target (from search): a slide hash goes on the URL; a section is scrolled to after load
+  const hash = target && (target.anchor || '').startsWith('#') ? target.anchor : '';
+  const fresh = t.src + '?v=' + Date.now() + hash;
+  const frame = document.getElementById('frame');
+  frame.onload = target && !hash && window.sxScrollFrameTo ? () => { frame.onload = null; setTimeout(() => sxScrollFrameTo(frame, target), 350); } : null;
+  frame.src = fresh;
   document.getElementById('frame-title').textContent = t.title;
   document.getElementById('frame-open').href = t.src;   // clean address: counted as one path
   document.querySelectorAll('nav.tools button').forEach(b => b.classList.remove('on'));
@@ -685,6 +869,9 @@ document.getElementById('drawerClose').addEventListener('click', closeDrawer);
 scrimEl.addEventListener('click', closeDrawer);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
 </script>
+<script src="search-engine.js" defer></script>
+<script src="search-ui.js" defer></script>
+<script src="chat-ui.js" defer></script>
 
 <script type="module">
 /* 3D data diorama behind the hero; renders only while the dashboard view is showing */
