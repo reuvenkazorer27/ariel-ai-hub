@@ -65,7 +65,7 @@ export default {
         .map(m => ({ role: m.role, content: m.content.slice(0, MAX_MSG) }));
       if (!msgs.length || msgs[msgs.length - 1].role !== 'user') return json({ error: 'last message must be from the user' }, 400);
       const model = isBuild && body.model ? String(body.model) : CHAT_MODEL;   // model override: tests only
-      return json(await chat(env, ctx, msgs, model, { debug: isBuild && !!body.debug, drafts: isBuild && !!body.drafts, check: isBuild && body.check !== undefined ? !!body.check : CLAIM_CHECK }));
+      return json(await chat(env, ctx, msgs, model, { debug: isBuild && !!body.debug, drafts: isBuild && !!body.drafts, check: isBuild && body.check !== undefined ? !!body.check : CLAIM_CHECK, page: typeof body.page === 'string' ? body.page.slice(0, 40) : '' }));
     }
 
     if (url.pathname === '/embed-batch') {
@@ -147,7 +147,7 @@ const CHECK_DEADLINE_MS = 6000;
 
 // the cheap gate: a message with no question in it never reaches the search or the model
 const GREETING = /^(היי|הי|שלום|הלו|בוקר טוב|ערב טוב|אהלן|hi|hello|hey)[\s!.,?]*$/i;
-const HELP = /^(מה אפשר (לשאול|לעשות)|מה (אתה|את|אתם) (יודע|יודעת|יודעים|עושה|עושים)|במה (אתה|את|אפשר) (יכול|יכולה|לעזור)|עזרה|help)[\s!.,?]*$/i;
+const HELP = /^(מה יש (פה|כאן|באתר)|מה אפשר (לשאול|לעשות)|מה (אתה|את|אתם) (יודע|יודעת|יודעים|עושה|עושים)|במה (אתה|את|אפשר) (יכול|יכולה|לעזור)|עזרה|help)[\s!.,?]*$/i;
 const THANKS = /^(תודה( רבה)?|תודה!|אחלה|מעולה|סבבה|thanks|thank you)[\s!.,?]*$/i;
 
 function gate(text) {
@@ -157,26 +157,42 @@ function gate(text) {
   return null;
 }
 
-async function chat(env, ctx, msgs, model, { debug = false, drafts = false, check = CLAIM_CHECK } = {}) {
+async function chat(env, ctx, msgs, model, { debug = false, drafts = false, check = CLAIM_CHECK, page = '' } = {}) {
   const users = msgs.filter(m => m.role === 'user').map(m => m.content);
   const last = users[users.length - 1];
   const fixed = gate(last);
   if (fixed) return { answer: fixed, links: [], found: false, gate: true };
 
   const ix = await siteIndex(env);
-  // the user's own words are the query; a short follow-up ("ואיך מתקינים אותו?") goes with the question before it
-  const q = (last.length < 40 && users.length > 1 ? users[users.length - 2] + ' ' : '') + last;
+  // the user's own words are the query, spell-corrected toward the site's topic words;
+  // a short follow-up ("ואיך מתקינים אותו?") goes with the question before it
+  const fix = HubSearch.correct(ix, last);
+  const lastQ = fix.text;
+  const searched = fix.fixed.length ? { searched: lastQ } : {};
+  const q = (last.length < 40 && users.length > 1 && !page ? HubSearch.correct(ix, users[users.length - 2]).text + ' ' : '') + lastQ;
   const qvec = (await env.AI.run(EMBED, { text: [q.slice(0, MAX_Q * 2)] })).data[0];
-  const lastVec = q === last ? qvec : (await env.AI.run(EMBED, { text: [last.slice(0, MAX_Q * 2)] })).data[0];
-  const ver = matchVerified(ix, last, lastVec, drafts);
-  if (ver) return ver;
+  const lastVec = q === lastQ ? qvec : (await env.AI.run(EMBED, { text: [lastQ.slice(0, MAX_Q * 2)] })).data[0];
+  if (!page) {
+    const ver = matchVerified(ix, lastQ, lastVec, drafts);
+    if (ver) return { ...ver, ...searched };
+  }
   // up to 3 passages per page; a page's card (its one-line description) gives way to its
   // own passages, which hold the actual steps
-  const all = HubSearch.search(ix, q, { live: false, qvec, perPage: 3, limit: 9 });
-  const strong = all.filter(HubSearch.strong);
-  const hits = strong.filter(h => !h.card || !strong.some(o => o.p === h.p && !o.card)).slice(0, 6);
+  let hits, all;
+  if (page && ix.data.pages[page]) {
+    // the reader picked a page after a clarifying question: answer from that page only
+    all = HubSearch.search(ix, q, { live: false, qvec, perPage: 6, limit: 200 }).filter(h => h.p === page);
+    hits = all.filter(h => !h.card || !all.some(o => !o.card)).slice(0, 5);
+  } else {
+    // a broad question (few ideas, many pages, none ahead) gets a question back, not a guess
+    const byPage = HubSearch.search(ix, q, { live: false, qvec, perPage: 1, limit: 6 }).filter(HubSearch.strong);
+    if (needsClarifying(byPage)) return clarify(byPage, searched, debug);
+    all = HubSearch.search(ix, q, { live: false, qvec, perPage: 3, limit: 9 });
+    const strong = all.filter(HubSearch.strong);
+    hits = strong.filter(h => !h.card || !strong.some(o => o.p === h.p && !o.card)).slice(0, 6);
+  }
   const extra = debug ? { why: all.map(h => [h.p, +(h.lex || 0).toFixed(2), h.nq, +(h.cos || 0).toFixed(3)]) } : {};
-  if (!hits.length) return { answer: NOT_FOUND, links: [], found: false, ...extra };
+  if (!hits.length) return { answer: NOT_FOUND, links: [], found: false, ...searched, ...extra };
 
   const sources = hits.map((h, k) => {
     const page = h.page || {};
@@ -221,8 +237,11 @@ async function chat(env, ctx, msgs, model, { debug = false, drafts = false, chec
 
   // cited sources → links, in the order they were cited; none cited → the best matches
   const cited = [...new Set([...text.matchAll(/\[(\d+)\]/g)].map(m => +m[1]).filter(n => n >= 1 && n <= hits.length))];
-  const links = linksFor(cited.length ? cited.map(n => hits[n - 1]) : hits.slice(0, 2));
-  const clean = text.replace(/\s*\[(\d+)(?:\s*,\s*\d+)*\]/g, '').replace(URL_IN_TEXT, '').replace(/\(\s*\)/g, '')
+  // the cited pages, and always the page with the strongest evidence: which source the model
+  // happens to cite changes from run to run, the best page should not
+  const links = linksFor(cited.length ? [hits[0], ...cited.map(n => hits[n - 1])] : hits.slice(0, 2));
+  const clean = text.replace(/\s*(page links|links|sources|מקורות|קישורים)\s*:[\s\S]*$/i, '')   // a sources line the model sometimes appends
+    .replace(/\s*\[(\d+)(?:\s*,\s*\d+)*\]/g, '').replace(URL_IN_TEXT, '').replace(/\(\s*\)/g, '')
     .replace(/\*\*|__|^#+\s*/gm, '').replace(/[ \t]+([.,:;])/g, '$1').replace(/[ \t]{2,}/g, ' ').trim();
   // the model judged the passages off-topic: nothing to show, as with an empty search (#52)
   if (/^\W*NONE\W*$/i.test(clean) || (!cited.length && SAYS_NOTHING_FOUND.test(clean)))
@@ -231,7 +250,7 @@ async function chat(env, ctx, msgs, model, { debug = false, drafts = false, chec
   if (check) ({ text: checked, dropped } = await claimCheck(env, model, sources, clean));
   if (!checked) return { answer: NOT_FOUND, links: [], found: false, model, dropped, ...(debug ? { ...extra, raw: text.slice(0, 1200) } : {}) };
   const answer = guard(checked, hits, links);
-  return { answer, links, found: true, cited: cited.length, model, ...(dropped ? { dropped } : {}), ...(answer !== checked ? { guarded: true } : {}),
+  return { answer, links, found: true, cited: cited.length, model, ...searched, ...(dropped ? { dropped } : {}), ...(answer !== checked ? { guarded: true } : {}),
     ...(debug ? { ...extra, raw: text.slice(0, 1200) } : {}) };
 }
 
@@ -290,4 +309,21 @@ async function claimCheck(env, model, sources, text) {
     if (!bad.size) return { text, dropped: 0 };
     return { text: sents.filter((_, i) => !bad.has(i + 1)).join(' ').trim(), dropped: bad.size };
   } catch { return { text, dropped: 0 }; }
+}
+
+/* ---- clarifying question (the student team's ask_clarification, made deterministic) ----
+   Measured 31.12.2026 on 10 vague and 10 clear questions: a vague one has at most 2 ideas,
+   3+ pages with real evidence, and a first page that is not clearly ahead (score < 1.35×
+   the second). All 10 vague met this and no clear one did. No model call: the reader picks
+   the page, and the next request answers from that page only. */
+const CLARIFY_RATIO = 1.35;
+function needsClarifying(byPage) {
+  if (byPage.length < 3) return false;
+  const [a, b] = byPage;
+  return (a.nq || 9) <= 2 && b.score > 0 && a.score / b.score < CLARIFY_RATIO;
+}
+function clarify(byPage, searched, debug) {
+  const options = byPage.slice(0, 3).map(h => ({ p: h.p, title: (h.page || {}).title, desc: (h.page || {}).desc, tag: (h.page || {}).tag }));
+  return { answer: 'השאלה רחבה, ויש עליה כמה דפים באתר. על איזה מהם לענות? אפשר גם לנסח את השאלה מחדש.', clarify: true, options, links: [], found: true, ...searched,
+    ...(debug ? { why: byPage.map(h => [h.p, +h.score.toFixed(4), h.nq, +(h.cos || 0).toFixed(3)]) } : {}) };
 }

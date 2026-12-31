@@ -59,7 +59,20 @@
     if (j.verified) {
       const v = el('span', 'ch-ver'); v.innerHTML = svg(ICON_CHECK, 15); v.append('תשובה מאומתת'); a.append(v);
     }
+    if (j.searched) a.append(el('span', 'ch-fix', 'חיפשתי: ' + j.searched));
     for (const para of String(j.answer || '').split(/\n+/).filter(Boolean)) a.append(el('p', null, para.trim()));
+    for (const o of j.options || []) {          // a clarifying question: each option answers from that page
+      const b = el('button', 'ch-link ch-opt'); b.type = 'button';
+      const ic = el('span', 'ic'); ic.innerHTML = svg(o.p.startsWith('_proc') ? ICON_LIST : ICON_PAGE);
+      const t = el('span'); t.append(el('b', null, o.title || o.p)); if (o.desc) t.append(el('small', null, o.desc));
+      b.append(ic, t);
+      b.addEventListener('click', () => {
+        a.querySelectorAll('.ch-opt').forEach(x => { x.disabled = true; if (x !== b) x.classList.add('off'); });
+        if (typeof track === 'function') track('chat/clarify/' + o.p, 'בחירת דף בצ\'אט: ' + (o.title || o.p));
+        ask(null, o);
+      });
+      a.append(b);
+    }
     for (const l of j.links || []) {
       const b = el('button', 'ch-link'); b.type = 'button';
       const ic = el('span', 'ic'); ic.innerHTML = svg(l.p.startsWith('_proc') ? ICON_LIST : ICON_PAGE);
@@ -77,14 +90,18 @@
     return a;
   }
 
-  async function ask(q) {
-    q = String(q || '').trim().slice(0, 600);
-    if (!q || busy) return;
+  // ask(q): a new question. ask(null, page): answer the last question from that page only
+  async function ask(q, page) {
+    if (busy) return;
+    if (page) { if (!msgs.length) return; }
+    else { q = String(q || '').trim().slice(0, 600); if (!q) return; }
     if (!msgs.length) log.textContent = '';
     busy = true; send.disabled = true; btnNew.hidden = false;
-    input.value = '';
-    log.append(el('div', 'ch-q', q));
-    msgs.push({ role: 'user', content: q });
+    if (page) log.append(el('div', 'ch-q', page.title || page.p));
+    else {
+      log.querySelectorAll('.ch-opt:not(:disabled)').forEach(x => { x.disabled = true; x.classList.add('off'); });   // a new question replaces an open choice
+      input.value = ''; log.append(el('div', 'ch-q', q)); msgs.push({ role: 'user', content: q });
+    }
     const wait = el('div', 'ch-wait'); wait.innerHTML = '<i></i><i></i><i></i>'; wait.append(el('span', null, 'מחפש באתר…'));
     log.append(wait); toEnd();
     if (typeof track === 'function') track('chat/ask', 'שאלה בצ\'אט');
@@ -95,7 +112,7 @@
       if (!url) throw new Error('no worker');
       const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 30000);
       const r = await fetch(url + '/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: msgs.slice(-MAX_TURNS) }), signal: ctl.signal });
+        body: JSON.stringify({ messages: msgs.slice(-MAX_TURNS), ...(page ? { page: page.p } : {}) }), signal: ctl.signal });
       clearTimeout(timer);
       if (r.status === 429) j = { answer: 'יותר מדי שאלות בדקה האחרונה. אפשר לנסות שוב עוד רגע.', links: [], found: false };
       else if (!r.ok) throw new Error('http ' + r.status);
@@ -105,7 +122,8 @@
     }
     wait.remove();
     log.append(renderAnswer(j)); toEnd();
-    if (j.failed) msgs.pop(); else msgs.push({ role: 'assistant', content: j.answer || '' });
+    if (j.failed) { if (!page) msgs.pop(); }
+    else if (!j.clarify) msgs.push({ role: 'assistant', content: j.answer || '' });
     busy = false; send.disabled = false;
     if (!box.hidden) input.focus();
   }

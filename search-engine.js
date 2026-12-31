@@ -43,6 +43,7 @@
     ['סורק', 'scanner', 'סריקה', 'סקירה', 'review', 'reviewer'],
     ['תבנית', 'template', 'טמפלייט'],
     ['שימור ידע', 'תיעוד', 'תיק תיעוד', 'documentation'],
+    ['skillspector', 'סקילספקטור', 'סקיל ספקטור', 'סקילספקטר'],
     ['נוהל', 'נהלים', 'נהלי', 'procedure'],
     ['ניקוד', 'ציון', 'score'],
     ['מנהלים', 'הנהלה', 'מנהל', 'management'],
@@ -95,6 +96,11 @@
       if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
     }
     return d + (a.length - i) + (b.length - j) <= 1;
+  }
+  function swap1(a, b) {         // the same letters with two neighbours swapped ("אבתחה" ↔ "אבטחה" is lev1; "פאוור" ↔ "פואור" is this)
+    if (a.length !== b.length) return false;
+    let k = 0; while (k < a.length && a[k] === b[k]) k++;
+    return k < a.length - 1 && a[k] === b[k + 1] && a[k + 1] === b[k] && a.slice(k + 2) === b.slice(k + 2);
   }
 
   const SYN = new Map();         // normalised term → list of normalised phrases (each a token array)
@@ -162,13 +168,60 @@
         while (lo < hi) { const m = (lo + hi) >> 1; if (ix.vocab[m] < tk) lo = m + 1; else hi = m; }
         for (let k = lo, n = 0; k < ix.vocab.length && ix.vocab[k].startsWith(tk) && n < 40; k++, n++) add(ix.vocab[k], 0.7);
       }
-      if (!isHeb(tk) && tk.length >= 5 && !ix.post.has(tk)) {   // Latin typo: one edit away
-        for (const v of ix.vocab) if (!isHeb(v) && v.length >= 4 && lev1(tk, v)) add(v, 0.6);
-      }
       groups.push({ raw: tk, alts: [...alts] });
     });
     return groups;
   }
+  /* ---- spelling: a word the site never uses (and no synonym knows) is probably a typo.
+     It is replaced by the site's word one edit away, or with two neighbouring letters
+     swapped, when there are at most 3 such words (more = a guess). The corrected text is
+     what gets searched AND embedded, since bge-m3 is thrown off by typos too
+     ("גיטהב פול ריקוסט": cosine 0.31 before, measured 31.12.2026). ---- */
+  const FINAL_OF = { 'כ': 'ך', 'מ': 'ם', 'נ': 'ן', 'פ': 'ף', 'צ': 'ץ' };
+  const SYN_WORDS = new Set(SYNONYMS.flat().flatMap(tokens));
+  function nearWords(ix, tk) {
+    const heb = isHeb(tk), out = [];
+    for (const v of ix.pool) {
+      if (isHeb(v) !== heb || v.length < 4 || Math.abs(v.length - tk.length) > 1) continue;
+      if (lev1(tk, v) || swap1(tk, v)) out.push(v);
+    }
+    return out;
+  }
+  function correct(ix, q, opts = {}) {
+    // corrections go only toward the site's topic words: page titles, descriptions, section
+    // headings and the synonym list. Body text holds everyday words, and a typo "fixed" into
+    // one of those is a different question ("לעוגת" → "לעומת").
+    if (!ix.pool) {
+      const topic = new Set(SYN_WORDS);
+      for (const pg of Object.values(ix.data.pages)) for (const t of tokens((pg.title || '') + ' ' + (pg.desc || ''))) topic.add(t);
+      for (const d of ix.docs) for (const t of tokens(d.h)) topic.add(t);
+      ix.pool = [...topic].filter(t => !STOP.has(t));
+    }
+    const words = String(q || '').split(/(\s+)/), fixed = [];
+    let lastWord = -1; words.forEach((w, k) => { if (/\S/.test(w)) lastWord = k; });
+    const out = words.map((raw, k) => {
+      if (!/\S/.test(raw) || (opts.live && k === lastWord)) return raw;
+      const m = raw.match(/^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u);
+      const tks = tokens(m[2]); if (tks.length !== 1) return raw;
+      const tk = tks[0];
+      // Hebrew from 5 letters: a 4-letter Hebrew word has too many real neighbours ("אביב" → "סביב")
+      if (tk.length < (isHeb(tk) ? 5 : 4) || STOP.has(tk) || variants(tk).some(v => ix.post.has(v) || SYN_WORDS.has(v))) return raw;
+      // try the word as is, then without one prefix letter (ב/ה/ל/…), which goes back in front
+      for (const [pre, core] of [['', tk], ...(isHeb(tk) && PREFIX.includes(tk[0]) ? [[tk[0], tk.slice(1)]] : [])]) {
+        if (core.length < (isHeb(core) ? 5 : 4)) continue;
+        const near = nearWords(ix, core);
+        if (!near.length || near.length > 3) continue;
+        const best = near.sort((a, b) => ((ix.post.get(b) || { size: 0 }).size) - ((ix.post.get(a) || { size: 0 }).size))[0];
+        let disp = pre + best;
+        if (isHeb(disp) && FINAL_OF[disp[disp.length - 1]]) disp = disp.slice(0, -1) + FINAL_OF[disp[disp.length - 1]];
+        fixed.push([m[2], disp]);
+        return m[1] + disp + m[3];
+      }
+      return raw;
+    });
+    return { text: out.join(''), fixed };
+  }
+
   function withPrefix(tok, x) {   // tok is x, or x behind one or two prefix letters
     if (tok === x) return true;
     for (let n = 1; n <= 2; n++) {
@@ -188,6 +241,7 @@
 
   function search(ix, q, opts = {}) {
     const live = opts.live !== false;
+    if (opts.correct !== false) q = correct(ix, q, { live }).text;
     const groups = parse(ix, q, live);
     if (!groups.length && !opts.qvec) return [];
     const k1 = 1.2, b = 0.75;
@@ -298,7 +352,7 @@
     ? (r.lex || 0) / (r.nq || 1) >= 1        // words only (Worker unreachable): stay lenient
     : (r.lex || 0) / (r.nq || 1) >= 2.5 || r.cos >= 0.45;
 
-  const api = { strong, build, search, snippet, highlight, norm, tokens, variants, attachVectors, cosines };
+  const api = { strong, build, search, correct, snippet, highlight, norm, tokens, variants, attachVectors, cosines };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.HubSearch = api;
 })(typeof window !== 'undefined' ? window : globalThis);

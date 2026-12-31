@@ -73,6 +73,22 @@ const CASES = [
   ['מה הצוות צריך להכין להצגה', 'agent-prep', 'para'],
   ['להחזיר גרסה קודמת של קובץ שמחקתי', 'github-guide', 'para'],
   ['איזה ויזואלים יש ב-Power BI ואיך הם נראים', 'html-catalog', 'para'],
+  // spelling mistakes as people type them (group TYPO, added 31.12.2026): Hebrew and English,
+  // a letter swapped, dropped or doubled, and a product name written in Hebrew letters
+  ['סקילספקטור', 'skillspector', 'typo'],
+  ['skilspector', 'skillspector', 'typo'],
+  ['איך מתקינם את השרת של פאואר בי', 'mcp-guide', 'typo'],
+  ['גיטהב פול ריקוסט', 'github-guide', 'typo'],
+  ['סוכן אבתחה לפרויקט', 'security-agent', 'typo'],
+  ['קטלוג ויזואלים פואר בי', 'html-catalog', 'typo'],
+  ['שימור ידה ארגוני', 'knowledge-retention|_proc', 'typo'],
+  ['דשבורד עם HTML contnet', 'pbi-agent|html-catalog', 'typo'],
+  ['claud data', 'claude-data', 'typo'],
+  ['pwer viz', 'power-viz', 'typo'],
+  ['תבנית אפיון לפגשה', 'meeting-brief', 'typo'],
+  ['סורק דוחת', 'scanner-guide', 'typo'],
+  ['מפגש הסוכנמים הכנה', 'agent-prep', 'typo'],
+  ['פינת דאטה', 'data-ai-corner', 'typo'],
   // no answer on the site: a strong hit is a false hit
   ['מתכון לעוגת שוקולד', 'NONE'],
   ['מחיר דירה בתל אביב', 'NONE'],
@@ -80,12 +96,15 @@ const CASES = [
   ['שעות פתיחה של הספרייה', 'NONE'],
 ];
 
+// the dialog and the chat embed the spell-corrected question, so the test does too
+const fixq = q => S.correct(ix, q).text;
+
 /* ---- query vectors: cached int8, fetched from the Worker only when missing ---- */
 const cacheFile = join(here, 'eval-query-vectors.json');
 const cache = existsSync(cacheFile) ? JSON.parse(readFileSync(cacheFile, 'utf8')) : {};
 async function queryVectors() {
   if (!ix.vec) return null;
-  const missing = CASES.map(c => c[0]).filter(q => !cache[q]);
+  const missing = [...new Set(CASES.map(c => fixq(c[0])))].filter(q => !cache[q]);
   if (missing.length) {
     const cfg = JSON.parse(readFileSync(join(site, 'search-config.json'), 'utf8'));
     const url = (process.env.HUB_SEARCH_URL || cfg.worker).replace(/\/$/, '');
@@ -107,11 +126,11 @@ async function queryVectors() {
     }
   }
   // copy out of Node's shared buffer pool before viewing the bytes as int8
-  return q => { const b = Buffer.from(cache[q], 'base64'); return Float32Array.from(new Int8Array(b.buffer, b.byteOffset, b.length)); };
+  return q => { q = fixq(q); const b = Buffer.from(cache[q], 'base64'); return Float32Array.from(new Int8Array(b.buffer, b.byteOffset, b.length)); };
 }
 
 function run(label, qv) {
-  const g = { core: [0, 0, 0], para: [0, 0, 0] }, none = [0, 0], fails = [];
+  const g = { core: [0, 0, 0], para: [0, 0, 0], typo: [0, 0, 0] }, none = [0, 0], fails = [];
   for (const [q, want, group = 'core'] of CASES) {
     const r = S.search(ix, q, { live: false, limit: 8, perPage: 1, qvec: qv ? qv(q) : null });
     const pages = r.filter(S.strong).map(x => x.p);   // as the dialog shows them
@@ -127,7 +146,7 @@ function run(label, qv) {
     if (ok(pages[0])) t[0]++; else if (verbose) fails.push(`  not-1st [${group}] "${q}" want ${want} → ${pages.slice(0, 3).join(', ')}`);
     if (pages.slice(0, 3).some(ok)) t[1]++; else fails.push(`  MISS [${group}] "${q}" want ${want} → ${pages.slice(0, 3).join(', ') || '—'}`);
   }
-  console.log(`${label.padEnd(16)} core hit@1 ${g.core[0]}/${g.core[2]} hit@3 ${g.core[1]}/${g.core[2]} · reworded hit@1 ${g.para[0]}/${g.para[2]} hit@3 ${g.para[1]}/${g.para[2]} · no-answer quiet ${none[0]}/${none[1]}`);
+  console.log(`${label.padEnd(16)} core hit@1 ${g.core[0]}/${g.core[2]} hit@3 ${g.core[1]}/${g.core[2]} · reworded hit@1 ${g.para[0]}/${g.para[2]} hit@3 ${g.para[1]}/${g.para[2]} · typos hit@1 ${g.typo[0]}/${g.typo[2]} hit@3 ${g.typo[1]}/${g.typo[2]} · no-answer quiet ${none[0]}/${none[1]}`);
   if (fails.length && (verbose || label.startsWith('words + meaning') || !qv)) console.log(fails.join('\n'));
   return { g, none };
 }

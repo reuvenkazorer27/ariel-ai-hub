@@ -56,7 +56,8 @@
     if (!semOn || q.length < 3 || q.length > 300) return;
     if (qvecs.has(q)) { if (qvecs.get(q)) run(); return; }
     qvecs.set(q, null);
-    fetch(worker + '/embed', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q }) })
+    // the meaning of the spell-corrected question: bge-m3 is thrown off by typos too
+    fetch(worker + '/embed', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ q: HubSearch.correct(ix, q).text }) })
       .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(({ v }) => { qvecs.set(q, Float32Array.from(v)); if (input.value.trim() === q) run(); })
       .catch(() => { qvecs.delete(q); });
@@ -85,7 +86,8 @@
     if (!q) return renderEmpty();
     if (!ix) { status.textContent = 'טוען…'; return; }
     const qvec = qvecs.get(q) || null;
-    results = HubSearch.search(ix, q, { live: true, limit: 8, perPage: 1, qvec });   // one row per page
+    const fix = HubSearch.correct(ix, q);      // typos toward the site's own topic words
+    results = HubSearch.search(ix, fix.text, { live: true, correct: false, limit: 8, perPage: 1, qvec });   // one row per page
     // point to the pages that really fit: drop the long tail far below the best match
     // and anything with weak evidence: a question the site cannot answer shows nothing
     results = results.filter(HubSearch.strong);
@@ -93,10 +95,11 @@
     active = results.length ? 0 : -1;
     if (!results.length) {
       list.innerHTML = '';
-      status.innerHTML = `לא נמצא באתר דבר על <b>${esc(q)}</b>. נסו מילה אחרת, או שם הכלי.`;
+      status.innerHTML = `לא נמצא באתר דבר על <b>${esc(fix.text)}</b>. נסו מילה אחרת, או שם הכלי.`;
       return;
     }
-    status.textContent = results.length === 1 ? 'דף אחד מתאים' : `${results.length} דפים מתאימים`;
+    status.innerHTML = (results.length === 1 ? 'דף אחד מתאים' : `${results.length} דפים מתאימים`) +
+      (fix.fixed.length ? ` · חיפשתי: <b>${esc(fix.text)}</b>` : '');
     list.innerHTML = results.map((r, k) => {
       const page = r.page || {};
       return `<li role="option" id="sx-o${k}" class="sx-item" aria-selected="${k === active}" data-k="${k}">
