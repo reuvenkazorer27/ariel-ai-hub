@@ -6,6 +6,15 @@
    Author: Reuven Kazorer (ראובן קזורר)
    ============================================================ */
 (function () {
+  // the "something else" chip of a question back. Its style lives here, not in index.html:
+  // index.html feeds the search index, and a style change there should not force a rebuild
+  const st = document.createElement('style');
+  st.textContent = '.ch-other{all:unset;box-sizing:border-box;cursor:pointer;align-self:flex-start;padding:6px 12px;border-radius:999px;'
+    + 'font:500 13.5px/1.4 var(--font-ui);color:var(--d-body);border:1px dashed var(--d-line)}'
+    + '.ch-other:hover{color:var(--d-title);border-color:rgba(255,255,255,.3)}'
+    + '.ch-other:focus-visible{outline:2px solid var(--d-accent);outline-offset:1px}'
+    + '.ch-other:disabled{cursor:default;opacity:.45}';
+  document.head.append(st);
   const $ = id => document.getElementById(id);
   const pill = $('chOpen'), box = $('ch'), log = $('chLog'), form = $('chForm'), input = $('chInput'),
         send = $('chSend'), btnNew = $('chNew'), btnClose = $('chClose');
